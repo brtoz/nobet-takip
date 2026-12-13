@@ -1,0 +1,162 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { memo, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import type { DateKey, ShiftOccurrence } from '@/types';
+import { MONTHS_TR, WEEKDAYS_SHORT_TR, fromDateKey, monthGrid } from '@/lib/date';
+import { occurrenceFor } from '@/lib/schedule';
+import { useAppStore } from '@/store/AppStore';
+import { useTheme } from '@/hooks/useTheme';
+import { font, radius, shiftColors, spacing } from '@/theme';
+import { Card } from './Card';
+import { IconButton } from './IconButton';
+import { PressableScale } from './PressableScale';
+
+interface Props {
+  year: number;
+  month0: number;
+  todayKey: DateKey;
+  selected: DateKey | null;
+  onSelect: (date: DateKey) => void;
+  onLongPress: (date: DateKey) => void;
+  onChangeMonth: (delta: number) => void;
+  onToday: () => void;
+}
+
+export const MonthCalendar = memo(function MonthCalendar(props: Props) {
+  const { year, month0, todayKey, selected, onSelect, onLongPress, onChangeMonth, onToday } = props;
+  const c = useTheme();
+  const { data } = useAppStore();
+  const cells = useMemo(() => monthGrid(year, month0), [year, month0]);
+  const occ = useMemo(() => {
+    const map: Record<string, ShiftOccurrence | null> = {};
+    for (const cell of cells) map[cell.key] = occurrenceFor(data, cell.key);
+    return map;
+  }, [cells, data]);
+  const isCurrentMonth = fromDateKey(todayKey).getFullYear() === year && fromDateKey(todayKey).getMonth() === month0;
+
+  return (
+    <Card style={{ padding: spacing.md }}>
+      <View style={styles.header}>
+        <IconButton icon="chevron-back" label="Önceki ay" size={38} onPress={() => onChangeMonth(-1)} />
+        <View style={{ alignItems: 'center', flex: 1 }}>
+          <Text style={[font.heading, { color: c.text, fontSize: 18 }]}>{MONTHS_TR[month0]}</Text>
+          <Text style={[font.small, { color: c.textMuted }]}>{year}</Text>
+        </View>
+        <IconButton icon="chevron-forward" label="Sonraki ay" size={38} onPress={() => onChangeMonth(1)} />
+      </View>
+      {!isCurrentMonth && (
+        <PressableScale
+          onPress={onToday}
+          style={[styles.todayPill, { borderColor: c.border, backgroundColor: c.surfaceHigh }]}
+        >
+          <Ionicons name="today-outline" size={14} color={c.accent} />
+          <Text style={[font.small, { color: c.accent, fontWeight: '700' }]}>Bugüne dön</Text>
+        </PressableScale>
+      )}
+
+      <View style={styles.weekRow}>
+        {WEEKDAYS_SHORT_TR.map((d, i) => (
+          <Text key={d} style={[font.caption, styles.weekday, { color: i >= 5 ? c.textMuted : c.textFaint }]}>
+            {d.toLocaleUpperCase('tr-TR')}
+          </Text>
+        ))}
+      </View>
+
+      <Animated.View key={`${year}-${month0}`} entering={FadeIn.duration(250)} style={styles.grid}>
+        {cells.map(({ key, inMonth }) => {
+          const o = occ[key];
+          const p = o ? shiftColors[o.type] : null;
+          const isToday = key === todayKey;
+          const isSel = key === selected;
+          const day = Number(key.slice(8));
+          return (
+            <View key={key} style={styles.cellWrap}>
+              <Pressable
+                onPress={() => onSelect(key)}
+                onLongPress={() => onLongPress(key)}
+                delayLongPress={350}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSel }}
+                accessibilityLabel={`${day} ${MONTHS_TR[fromDateKey(key).getMonth()]}${p ? `, ${p.label}` : ''}${isToday ? ', bugün' : ''}`}
+                style={({ pressed }) => [
+                  styles.cell,
+                  {
+                    backgroundColor: p ? p.soft : 'rgba(255,255,255,0.025)',
+                    borderColor: isSel ? '#fff' : isToday ? c.gold : p ? p.border : 'transparent',
+                    borderWidth: isSel || isToday ? 2 : 1,
+                    opacity: inMonth ? (pressed ? 0.7 : 1) : 0.32,
+                    transform: [{ scale: pressed ? 0.94 : 1 }],
+                  },
+                ]}
+              >
+                {isSel && p && (
+                  <LinearGradient
+                    colors={p.gradient}
+                    style={[StyleSheet.absoluteFill, { borderRadius: radius.sm - 1 }]}
+                  />
+                )}
+                <Text style={[styles.dayNum, { color: isSel && p ? '#fff' : isToday ? c.gold : c.text }]}>{day}</Text>
+                {p ? (
+                  <Text style={[styles.tag, { color: isSel ? '#fff' : p.light }]} numberOfLines={1}>
+                    {p.short}
+                  </Text>
+                ) : (
+                  <View style={{ height: 13 }} />
+                )}
+                {isToday && <View style={[styles.todayDot, { backgroundColor: c.gold }]} />}
+              </Pressable>
+            </View>
+          );
+        })}
+      </Animated.View>
+
+      <View style={styles.legend}>
+        {(['NOBET', 'MESAI', 'ISTIRAHAT'] as const).map((t) => (
+          <View key={t} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: shiftColors[t].main }]} />
+            <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>{shiftColors[t].label}</Text>
+          </View>
+        ))}
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { borderWidth: 2, borderColor: c.gold }]} />
+          <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>Bugün</Text>
+        </View>
+      </View>
+    </Card>
+  );
+});
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  todayPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    marginBottom: spacing.sm,
+  },
+  weekRow: { flexDirection: 'row', marginBottom: 6 },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cellWrap: { width: `${100 / 7}%`, padding: 2.5 },
+  cell: {
+    aspectRatio: 0.82,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    gap: 1,
+  },
+  dayNum: { fontSize: 15, fontWeight: '700' },
+  tag: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5, height: 13, lineHeight: 13 },
+  todayDot: { position: 'absolute', top: 4, right: 4, width: 5, height: 5, borderRadius: 3 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: spacing.md },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 10, height: 10, borderRadius: 3 },
+});
