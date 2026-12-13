@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { brand, font, radius, spacing } from '@/theme';
 import { PressableScale } from './PressableScale';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -64,7 +64,7 @@ export function SwitchRow({
           disabled={disabled}
           onValueChange={onValueChange}
           accessibilityLabel={props.title}
-          trackColor={{ false: c.surfaceHigh, true: '#E5484D' }}
+          trackColor={{ false: c.surfaceHigh, true: brand.red }}
           thumbColor="#fff"
           ios_backgroundColor={c.surfaceHigh}
         />

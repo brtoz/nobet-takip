@@ -7,7 +7,7 @@ import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
-import { radius, shadow } from '@/theme';
+import { brand, radius, shadow } from '@/theme';
 import { PressableScale } from './PressableScale';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -50,7 +50,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               <Animated.View layout={LinearTransition.springify().damping(18)} style={styles.itemInner}>
                 {focused && (
                   <LinearGradient
-                    colors={['#E5484D', '#B4232A']}
+                    colors={[brand.red, brand.redDark]}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={[StyleSheet.absoluteFill, { borderRadius: radius.pill }]}

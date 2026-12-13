@@ -7,7 +7,7 @@ import { Card } from '@/components/Card';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { brand, font, radius, spacing } from '@/theme';
 
 const FEATURES: [keyof typeof Ionicons.glyphMap, string][] = [
   ['calendar', 'Pazartesi başlangıçlı aylık görev takvimi'],
@@ -25,7 +25,7 @@ export default function AboutScreen() {
     <Screen>
       <PageHeader title="Hakkında" />
       <View style={styles.hero}>
-        <LinearGradient colors={['#E5484D', '#7A1626']} style={styles.logo}>
+        <LinearGradient colors={c.primaryGradient} style={[styles.logo, { borderWidth: 1, borderColor: brand.red }]}>
           <Ionicons name="shield-checkmark" size={44} color="#fff" />
         </LinearGradient>
         <Text style={[font.title, { color: c.text }]}>Jandarma Nöbet Takip</Text>

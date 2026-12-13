@@ -7,6 +7,7 @@ import type { ShiftOccurrence } from '@/types';
 import { formatClock, formatCountdown, formatDayLabel, toDateKey } from '@/lib/date';
 import { useLiveStatus } from '@/hooks/useSchedule';
 import { useNow } from '@/hooks/useNow';
+import { useTheme } from '@/hooks/useTheme';
 import { font, radius, shadow, shiftColors, spacing } from '@/theme';
 import { ProgressBar } from './ProgressBar';
 import { PressableScale } from './PressableScale';
@@ -20,10 +21,11 @@ function rangeText(o: ShiftOccurrence, todayKey: string): string {
 
 /** Saniyelik güncellenen aktif durum kartı. Kendi zamanlayıcısını tuttuğu için üst ekran her saniye yeniden çizilmez. */
 export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence) => void }) {
+  const c = useTheme();
   const now = useNow(1000);
   const { todayKey, current, next } = useLiveStatus(now);
   const palette = current ? shiftColors[current.type] : null;
-  const gradient: [string, string] = palette ? palette.gradient : ['#2A3566', '#151D45'];
+  const gradient: [string, string] = palette ? palette.gradient : c.idleGradient;
 
   const progress = current
     ? (now.getTime() - current.start.getTime()) / (current.end.getTime() - current.start.getTime())

@@ -20,7 +20,7 @@ interface Props {
 export function Button({ title, onPress, icon, variant = 'primary', gradient, loading, disabled, style }: Props) {
   const c = useTheme();
   const isPrimary = variant === 'primary';
-  const colors: [string, string] = gradient ?? (variant === 'danger' ? ['#FF5A5F', '#B4232A'] : ['#6C8CFF', '#3C55D6']);
+  const colors: [string, string] = gradient ?? (variant === 'danger' ? ['#FF5A5F', '#B4232A'] : c.primaryGradient);
   const fg = variant === 'ghost' ? c.textMuted : variant === 'secondary' ? c.text : '#fff';
   const content = (
     <View style={styles.inner}>
