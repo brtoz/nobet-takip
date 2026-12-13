@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -93,7 +93,7 @@ export function DutySection({ now }: { now: Date }) {
             <Card style={{ gap: spacing.sm, borderColor: p.main }}>
               <View style={styles.row}>
                 <View style={[styles.icon, { backgroundColor: p.main }]}>
-                  <Ionicons name={p.icon} size={18} color="#fff" />
+                  <MaterialCommunityIcons name={p.icon} size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>
@@ -129,7 +129,7 @@ export function DutySection({ now }: { now: Date }) {
             <Card style={{ gap: spacing.sm, paddingBottom: rest.length ? spacing.sm : undefined }}>
               <View style={styles.row}>
                 <View style={[styles.icon, { backgroundColor: p.main }]}>
-                  <Ionicons name={p.icon} size={18} color="#fff" />
+                  <MaterialCommunityIcons name={p.icon} size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>

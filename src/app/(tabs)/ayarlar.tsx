@@ -258,7 +258,7 @@ function ProfileCard({ name: initialName, onSave }: { name: string; onSave: (p: 
         onChangeText={setName}
         onEndEditing={save}
         onBlur={save}
-        placeholder="Adınızı yazın"
+        placeholder="Ör. Mehmet"
         maxLength={30}
         autoCapitalize="words"
       />

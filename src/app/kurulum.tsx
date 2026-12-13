@@ -270,7 +270,7 @@ export default function SetupScreen() {
               label="Adınız"
               value={name}
               onChangeText={setName}
-              placeholder="Adınızı yazın"
+              placeholder="Ör. Mehmet"
               maxLength={30}
               autoCapitalize="words"
             />

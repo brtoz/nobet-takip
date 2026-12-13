@@ -204,7 +204,8 @@ export function shiftPaletteFor(theme: ThemeColors): Record<ShiftType, ShiftPale
 export interface DutyPalette {
   label: string;
   short: string;
-  icon: 'flag' | 'car-sport' | 'stop-circle' | 'ellipsis-horizontal-circle';
+  /** MaterialCommunityIcons adı: bariyer, devriye aracı, duba */
+  icon: 'boom-gate' | 'car-emergency' | 'traffic-cone' | 'dots-horizontal-circle';
   main: string;
   gradient: [string, string];
 }
@@ -214,28 +215,28 @@ export const dutyColors: Record<DutyKind, DutyPalette> = {
   NIZAMIYE: {
     label: 'Nizamiye Nöbeti',
     short: 'NİZAMİYE',
-    icon: 'flag',
+    icon: 'boom-gate',
     main: '#E11D48',
     gradient: ['#E11D48', '#881337'],
   },
   DEVRIYE: {
     label: 'Önleyici Kolluk Devriyesi',
     short: 'DEVRİYE',
-    icon: 'car-sport',
+    icon: 'car-emergency',
     main: '#0EA5E9',
     gradient: ['#0EA5E9', '#075985'],
   },
   YKN: {
     label: 'Yol Kontrol Noktası (YKN)',
     short: 'YKN',
-    icon: 'stop-circle',
+    icon: 'traffic-cone',
     main: '#F97316',
     gradient: ['#F97316', '#9A3412'],
   },
   DIGER: {
     label: 'Diğer Görev',
     short: 'GÖREV',
-    icon: 'ellipsis-horizontal-circle',
+    icon: 'dots-horizontal-circle',
     main: '#64748B',
     gradient: ['#64748B', '#334155'],
   },

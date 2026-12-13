@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
@@ -129,7 +129,7 @@ export default function AddDutyScreen() {
                 <Card style={{ gap: spacing.md, borderColor: pal.main }}>
                   <View style={styles.row}>
                     <View style={[styles.icon, { backgroundColor: pal.main }]}>
-                      <Ionicons name={pal.icon} size={18} color="#fff" />
+                      <MaterialCommunityIcons name={pal.icon} size={20} color="#fff" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={2}>
