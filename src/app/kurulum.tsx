@@ -267,11 +267,11 @@ export default function SetupScreen() {
               )}
             </Card>
             <TextField
-              label="Karşılama adı (takma ad, isteğe bağlı)"
+              label="Adınız"
               value={name}
               onChangeText={setName}
-              placeholder="Ör. Kartal"
-              maxLength={20}
+              placeholder="Adınızı yazın"
+              maxLength={30}
               autoCapitalize="words"
             />
             <SettingGroup>

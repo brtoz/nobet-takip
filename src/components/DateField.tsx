@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { DateKey } from '@/types';
 import { MONTHS_TR, WEEKDAYS_SHORT_TR, addDays, formatLongDate, fromDateKey, monthGrid, toDateKey } from '@/lib/date';
 import { useTheme } from '@/hooks/useTheme';
@@ -28,7 +29,7 @@ export function DateField({ label, value, onChange, accent }: Props) {
         <IconButton icon="chevron-back" label="Önceki gün" size={36} onPress={() => onChange(addDays(value, -1))} />
         <PressableScale
           scaleTo={0.97}
-          onPress={() => setOpen(true)}
+          onPress={() => (Platform.OS === 'android' ? openAndroidPicker(value, onChange) : setOpen(true))}
           style={styles.center}
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${formatLongDate(fromDateKey(value))}`}
@@ -55,6 +56,21 @@ export function DateField({ label, value, onChange, accent }: Props) {
   );
 }
 
+/** Android'de sistemin kendi tarih seçicisi (akıcı ve tanıdık). */
+function openAndroidPicker(value: DateKey, onChange: (d: DateKey) => void) {
+  DateTimePickerAndroid.open({
+    value: fromDateKey(value),
+    mode: 'date',
+    firstDayOfWeek: 1, // Pazartesi
+    positiveButton: { label: 'Tamam' },
+    negativeButton: { label: 'İptal' },
+    onChange: (event, date) => {
+      if (event.type === 'set' && date) onChange(toDateKey(date));
+    },
+  });
+}
+
+/** iOS ve web için hafif açılır takvim. */
 function DatePickerModal({
   value,
   accent,
@@ -76,11 +92,11 @@ function DatePickerModal({
     setYm({ y: d.getFullYear(), m: d.getMonth() });
   };
   return (
-    <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Animated.View entering={FadeIn.duration(150)} style={styles.backdrop}>
+    <Modal transparent visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Kapat" />
         <Animated.View
-          entering={ZoomIn.springify().damping(18)}
+          entering={FadeInDown.duration(220)}
           style={[styles.sheet, { backgroundColor: c.backgroundAlt, borderColor: c.border }]}
         >
           <View style={styles.head}>
@@ -127,7 +143,7 @@ function DatePickerModal({
             <Text style={[font.small, { color: accent, fontWeight: '700' }]}>Bugün</Text>
           </PressableScale>
         </Animated.View>
-      </Animated.View>
+      </View>
     </Modal>
   );
 }

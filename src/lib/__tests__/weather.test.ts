@@ -28,8 +28,9 @@ describe('hava durumu', () => {
   });
 
   test('öneri', () => {
-    expect(weatherTip(-2, 0)).toMatch(/Ayaz/);
-    expect(weatherTip(20, 63)).toMatch(/Yağmur/);
+    expect(weatherTip(-2, 0)).toMatch(/Ayaz.*bere.*boyunluk.*eldiven.*içlik/i);
+    expect(weatherTip(8, 63)).toMatch(/içlik.*yağmurluğunu/i);
+    expect(weatherTip(-1, 73)).toMatch(/Kar yağıyor/);
     expect(weatherTip(35, 0)).toMatch(/sıcak/);
   });
 });

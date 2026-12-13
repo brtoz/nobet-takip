@@ -28,18 +28,27 @@ export function describeWeatherCode(code: number, isDay = true): { label: string
   return { label: 'Bilinmiyor', icon: 'cloud' };
 }
 
-/** Görev öncesi kısa giyim/hazırlık önerisi. */
+const isSnow = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
+const isRain = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82);
+
+/** Görev öncesi giyim/hazırlık önerisi: sıcaklığa göre kıyafet + yağışa göre ek uyarı. */
 export function weatherTip(temperature: number, code: number): string {
-  if (code >= 95) return 'Gök gürültülü fırtına var; açık alanda dikkatli ol.';
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'Kar yağıyor; kalın giyin, yollarda dikkat.';
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'Yağmur var; yağmurluğunu unutma.';
-  if (code === 45 || code === 48) return 'Sis var; görüş mesafesi düşük, dikkatli ol.';
-  if (temperature <= 0) return 'Ayaz var; parka ve termal içlik giy.';
-  if (temperature <= 8) return 'Hava soğuk; kalın bir mont al.';
-  if (temperature <= 15) return 'Serin bir gün; üstüne bir şey al.';
-  if (temperature >= 33) return 'Çok sıcak; bol su iç, güneşten korun.';
-  if (temperature >= 26) return 'Hava sıcak; su içmeyi ihmal etme.';
-  return 'Hava ılıman; iyi görevler.';
+  let wear: string;
+  if (temperature <= -5) wear = 'Dondurucu soğuk! Bere, boyunluk, eldiven, termal içlik ve parkanı giy.';
+  else if (temperature <= 0) wear = 'Ayaz kesiyor! Bere, boyunluk, eldiven ve termal içlik giy.';
+  else if (temperature <= 5) wear = 'Hava çok soğuk; içlik, bere ve eldiven giy, montunu al.';
+  else if (temperature <= 10) wear = 'Hava soğuk; içlik giy, kalın mont ve boyunluk al.';
+  else if (temperature <= 16) wear = 'Serin bir gün; üstüne polar ya da ince mont al.';
+  else if (temperature <= 24) wear = 'Hava ılıman; rahat bir gün.';
+  else if (temperature <= 31) wear = 'Hava sıcak; bol su iç, ince giyin.';
+  else wear = 'Çok sıcak! Bol su iç, güneşten korun, şapka tak.';
+
+  let extra = '';
+  if (code >= 95) extra = ' Fırtına var; açık alanda dikkatli ol.';
+  else if (isSnow(code)) extra = ' Kar yağıyor; yollar kaygan, dikkatli sür.';
+  else if (isRain(code)) extra = ' Yağmur var; yağmurluğunu unutma.';
+  else if (code === 45 || code === 48) extra = ' Sis var; görüş mesafesi düşük.';
+  return wear + extra;
 }
 
 /** Koordinatı ~1 km hassasiyete yuvarlar. */

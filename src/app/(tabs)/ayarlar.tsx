@@ -253,18 +253,17 @@ function ProfileCard({ name: initialName, onSave }: { name: string; onSave: (p: 
     <Card style={{ gap: spacing.md }}>
       <Text style={[font.heading, { color: c.text }]}>Profil</Text>
       <TextField
-        label="Görünen ad (takma ad)"
+        label="Adınız"
         value={name}
         onChangeText={setName}
         onEndEditing={save}
         onBlur={save}
-        placeholder="Ör. Kartal"
-        maxLength={20}
+        placeholder="Adınızı yazın"
+        maxLength={30}
         autoCapitalize="words"
       />
       <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
-        Güvenliğiniz için gerçek adınızı, rütbenizi veya birlik bilginizi yazmayın. Bu ad yalnızca karşılama mesajında
-        görünür.
+        Ana ekrandaki karşılama mesajında görünür; yalnızca bu cihazda saklanır.
       </Text>
     </Card>
   );

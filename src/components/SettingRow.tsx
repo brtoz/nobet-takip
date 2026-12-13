@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { brand, font, radius, spacing } from '@/theme';
 import { PressableScale } from './PressableScale';
@@ -24,8 +25,14 @@ function RowShell({ icon, iconColor, title, subtitle, children, last }: BaseProp
         <Ionicons name={icon} size={18} color={tint} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[font.body, { color: c.text, fontWeight: '600' }]}>{title}</Text>
-        {subtitle ? <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>{subtitle}</Text> : null}
+        <Text style={[font.body, { color: c.text, fontWeight: '600' }]} numberOfLines={2}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]} numberOfLines={3}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {children}
     </View>
@@ -42,7 +49,11 @@ export function NavRow({
   return (
     <PressableScale scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={props.title}>
       <RowShell {...props} iconColor={danger ? c.danger : props.iconColor}>
-        {value ? <Text style={[font.small, { color: c.textMuted }]}>{value}</Text> : null}
+        {value ? (
+          <Text style={[font.small, { color: c.textMuted, maxWidth: 120 }]} numberOfLines={1}>
+            {value}
+          </Text>
+        ) : null}
         <Ionicons name="chevron-forward" size={18} color={c.textFaint} />
       </RowShell>
     </PressableScale>
@@ -56,13 +67,17 @@ export function SwitchRow({
   ...props
 }: BaseProps & { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean }) {
   const c = useTheme();
+  const { tap } = useHaptics();
   return (
     <View style={{ opacity: disabled ? 0.45 : 1 }}>
       <RowShell {...props}>
         <Switch
           value={value}
           disabled={disabled}
-          onValueChange={onValueChange}
+          onValueChange={(v) => {
+            tap();
+            onValueChange(v);
+          }}
           accessibilityLabel={props.title}
           trackColor={{ false: c.surfaceHigh, true: brand.red }}
           thumbColor="#fff"
