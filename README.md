@@ -11,7 +11,8 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Kolay kurulum:** İlk açılışta vardiya sisteminizi seçin, bugün hangi gününüz olduğunu ve tarihi girin; takvim kendiliğinden dolar. Sisteminizi bilmiyorsanız son günlerinizi işaretleyin, uygulama bulsun.
 - **Hazır sistemler:** Nöbet–İstirahat–Mesai, 24/48, 24/72, 12/36, 2 Gündüz 2 Gece 2 İstirahat ve daha fazlası; ya da kendi döngünüz.
 - **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu.
-- **Renkli aylık takvim:** Günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
+- **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
+- **Ana ekran widget'ı:** Bugünkü görev, yarın ve önümüzdeki 7 gün; uygulamayı açmadan görünür.
 - **Hatırlatmalar:** Görev öncesi ve istirahat bildirimleri, kişisel hatırlatmalar.
 - **Temalar:** Kurumsal Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
 - **Gizlilik:** Veriler yalnızca cihazda; reklam yok, hesap yok, ekran görüntüsü engeli.
@@ -51,6 +52,7 @@ src/
 │   ├── backup.ts            # JSON yedek
 │   ├── notifications.ts     # Bildirim planlama
 │   └── __tests__/           # Birim testleri
+├── widget/                  # Android ana ekran widget'ı (react-native-android-widget)
 ├── store/AppStore.tsx       # Uygulama durumu (useReducer + kalıcılık)
 ├── theme/                   # Renkler, tipografi, boşluklar — tek merkezden
 └── types/                   # TypeScript tipleri

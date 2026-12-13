@@ -6,6 +6,7 @@ import { createId } from '@/lib/id';
 import { rescheduleAll } from '@/lib/notifications';
 import { patternTypeFor } from '@/lib/schedule';
 import { clearData, loadData, saveData } from '@/lib/storage';
+import { updateWidget } from '@/widget';
 
 export interface ShiftInput {
   type: ShiftType;
@@ -142,7 +143,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
-      saveData(data).catch((e) => reportError('Veriler kaydedilemedi', e));
+      saveData(data)
+        .then(() => updateWidget(data))
+        .catch((e) => reportError('Veriler kaydedilemedi', e));
     }, 250);
     return () => clearTimeout(t);
   }, [data, ready]);

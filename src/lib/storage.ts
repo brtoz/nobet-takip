@@ -3,7 +3,8 @@ import type { AppData } from '@/types';
 import { createDefaultData } from './defaults';
 import { normalizeAppData } from './validate';
 
-const KEY = '@nobet-takip/data';
+export const STORAGE_KEY = '@nobet-takip/data';
+const KEY = STORAGE_KEY;
 const BACKUP_KEY = '@nobet-takip/data.corrupt';
 
 export interface LoadResult {
