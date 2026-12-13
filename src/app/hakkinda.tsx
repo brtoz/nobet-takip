@@ -28,7 +28,7 @@ export default function AboutScreen() {
         <LinearGradient colors={c.primaryGradient} style={[styles.logo, { borderWidth: 1, borderColor: brand.red }]}>
           <Ionicons name="shield-checkmark" size={44} color="#fff" />
         </LinearGradient>
-        <Text style={[font.title, { color: c.text }]}>Jandarma Nöbet Takip</Text>
+        <Text style={[font.title, { color: c.text }]}>Nöbet Takip</Text>
         <Text style={[font.small, { color: c.textMuted }]}>Sürüm {version}</Text>
       </View>
       <Card style={{ gap: spacing.md }}>

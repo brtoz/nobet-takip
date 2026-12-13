@@ -42,6 +42,7 @@ Uygulama resmî amblem veya logo kullanmaz; kişisel planlama aracıdır.
 | Ekran görüntüsü / son uygulamalar önizlemesi | `FLAG_SECURE` ile engellenir (Ayarlar → Güvenlik, varsayılan açık). |
 | Verinin bulut yedeğine (Google Drive) kopyalanması | Android `allowBackup="false"`. |
 | Yedek dosyasının yayılması | Dışa aktarmadan önce uyarı gösterilir (şifresiz olduğu, mesajlaşma uygulamalarıyla gönderilmemesi gerektiği). |
+| Geliştiricinin APK üzerinden tanınması | Android paket adı kişisel kullanıcı adı içermez (`com.nobettakip.app`); uygulama içi başlık nötr ("Nöbet Takip"). |
 | Eski sürümden kalan hassas veriler | Veri okunurken eski `rank`, `note` ve `contacts` alanları otomatik silinir (birim testiyle doğrulanır). |
 
 > Depo herkese açıksa yalnızca kaynak kod paylaşılır; kişisel veri, anahtar veya derleme çıktısı depoya girmez (`.gitignore`). Kurumsal kullanım öncesinde birliğinizin İKK/bilgi güvenliği birimine danışın.
