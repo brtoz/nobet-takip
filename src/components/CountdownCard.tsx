@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftOccurrence, ShiftType } from '@/types';
 import { formatClock, formatDayLabel, formatShortDate, splitDuration } from '@/lib/date';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shadow, shiftColors, spacing } from '@/theme';
+import { font, radius, shadow, shiftColors, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
 
@@ -53,7 +53,7 @@ export function CountdownCard({ type, next, active, now, todayKey, onPress }: Pr
           {active && (
             <View style={[styles.live, { backgroundColor: p.main }]}>
               <View style={styles.liveDot} />
-              <Text style={[font.caption, { color: '#fff', fontSize: 9 }]}>DEVAM EDİYOR</Text>
+              <Text style={[font.caption, { color: '#fff', fontSize: fs(9) }]}>DEVAM EDİYOR</Text>
             </View>
           )}
         </View>
@@ -63,7 +63,7 @@ export function CountdownCard({ type, next, active, now, todayKey, onPress }: Pr
               {boxes.map(([v, l]) => (
                 <View key={l} style={[styles.box, { backgroundColor: c.surfaceHigh, borderColor: c.border }]}>
                   <Text style={[styles.boxValue, { color: c.text }]}>{String(v).padStart(2, '0')}</Text>
-                  <Text style={[font.caption, { color: c.textFaint, fontSize: 9 }]}>{l}</Text>
+                  <Text style={[font.caption, { color: c.textFaint, fontSize: fs(9) }]}>{l}</Text>
                 </View>
               ))}
             </View>
@@ -96,5 +96,5 @@ const styles = StyleSheet.create({
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
   boxes: { flexDirection: 'row', gap: spacing.sm },
   box: { flex: 1, alignItems: 'center', borderRadius: radius.md, borderWidth: 1, paddingVertical: 10, gap: 2 },
-  boxValue: { fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  boxValue: { fontSize: fs(26), fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

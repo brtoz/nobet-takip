@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { DateKey } from '@/types';
 import { MONTHS_TR, WEEKDAYS_SHORT_TR, addDays, formatLongDate, fromDateKey, monthGrid, toDateKey } from '@/lib/date';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 import { IconButton } from './IconButton';
 import { PressableScale } from './PressableScale';
 
@@ -20,11 +20,12 @@ interface Props {
 /** Önceki/sonraki gün okları ve dokununca açılan ay takvimi ile tarih seçimi. */
 export function DateField({ label, value, onChange, accent }: Props) {
   const c = useTheme();
+  const narrow = useWindowDimensions().width < 360;
   const [open, setOpen] = useState(false);
   const tint = accent ?? c.accent;
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[font.caption, { color: c.textFaint, fontSize: 10 }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
+      <Text style={[font.caption, { color: c.textFaint, fontSize: fs(10) }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
       <View style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}>
         <IconButton icon="chevron-back" label="Önceki gün" size={36} onPress={() => onChange(addDays(value, -1))} />
         <PressableScale
@@ -35,7 +36,12 @@ export function DateField({ label, value, onChange, accent }: Props) {
           accessibilityLabel={`${label}: ${formatLongDate(fromDateKey(value))}`}
         >
           <Ionicons name="calendar-outline" size={18} color={tint} />
-          <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>
+          <Text
+            style={[narrow ? font.small : font.body, { color: c.text, fontWeight: '700', flexShrink: 1 }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          >
             {formatLongDate(fromDateKey(value))}
           </Text>
         </PressableScale>
@@ -110,7 +116,7 @@ function DatePickerModal({
             {WEEKDAYS_SHORT_TR.map((d) => (
               <Text
                 key={d}
-                style={[font.caption, styles.cellW, { color: c.textFaint, textAlign: 'center', fontSize: 10 }]}
+                style={[font.caption, styles.cellW, { color: c.textFaint, textAlign: 'center', fontSize: fs(10) }]}
               >
                 {d}
               </Text>

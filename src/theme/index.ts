@@ -1,16 +1,29 @@
+import { Dimensions, PixelRatio } from 'react-native';
+
 export * from './colors';
+
+/**
+ * Yazı ölçeği: 390 dp'den dar ekranlarda yazılar orantılı küçülür (en fazla %15).
+ * Telefonda sistem yazı boyutu çok büyük seçiliyse taşmayı önlemek için en fazla 1,15 kata izin verilir.
+ */
+const screenWidth = Dimensions.get('window').width || 390;
+const systemScale = PixelRatio.getFontScale() || 1;
+export const fontScale = Math.max(0.85, Math.min(1, screenWidth / 390)) * (systemScale > 1.15 ? 1.15 / systemScale : 1);
+
+/** Ekrana göre ölçeklenmiş yazı boyutu */
+export const fs = (size: number): number => Math.round(size * fontScale * 2) / 2;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
 
 export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;
 
 export const font = {
-  hero: { fontSize: 30, fontWeight: '800' as const, letterSpacing: -0.5 },
-  title: { fontSize: 22, fontWeight: '800' as const, letterSpacing: -0.3 },
-  heading: { fontSize: 17, fontWeight: '700' as const },
-  body: { fontSize: 15, fontWeight: '500' as const },
-  small: { fontSize: 13, fontWeight: '500' as const },
-  caption: { fontSize: 11, fontWeight: '700' as const, letterSpacing: 0.8 },
+  hero: { fontSize: fs(30), fontWeight: '800' as const, letterSpacing: -0.5 },
+  title: { fontSize: fs(22), fontWeight: '800' as const, letterSpacing: -0.3 },
+  heading: { fontSize: fs(17), fontWeight: '700' as const },
+  body: { fontSize: fs(15), fontWeight: '500' as const },
+  small: { fontSize: fs(13), fontWeight: '500' as const },
+  caption: { fontSize: fs(11), fontWeight: '700' as const, letterSpacing: 0.8 },
   mono: { fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
 };
 

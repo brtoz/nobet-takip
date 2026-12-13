@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInRight } from 'react-native-reanimated';
 import type { DateKey, ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
@@ -31,7 +31,7 @@ import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 
 type Step = 'sistem' | 'bul' | 'gun' | 'tarih' | 'son';
 const PROGRESS: Record<Step, number> = { sistem: 1, bul: 1, gun: 2, tarih: 3, son: 4 };
@@ -139,6 +139,7 @@ export default function SetupScreen() {
         {step === 'sistem' && (
           <>
             <Hero
+              logo
               icon="time"
               title="Vardiya Sistemi"
               subtitle="Sisteminiz nasıl dönüyor? Seçince sonraki adıma geçilir."
@@ -322,14 +323,28 @@ export default function SetupScreen() {
   );
 }
 
-function Hero({ icon, title, subtitle }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle: string }) {
+function Hero({
+  icon,
+  title,
+  subtitle,
+  logo,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle: string;
+  logo?: boolean;
+}) {
   const c = useTheme();
   const sc = useShiftColors();
   return (
     <View style={styles.hero}>
-      <View style={[styles.heroIcon, { backgroundColor: 'rgba(34,197,94,0.14)' }]}>
-        <Ionicons name={icon} size={34} color={sc.ISTIRAHAT.main} />
-      </View>
+      {logo ? (
+        <Image source={require('../../assets/icon.png')} style={styles.heroLogo} accessibilityIgnoresInvertColors />
+      ) : (
+        <View style={[styles.heroIcon, { backgroundColor: 'rgba(34,197,94,0.14)' }]}>
+          <Ionicons name={icon} size={34} color={sc.ISTIRAHAT.main} />
+        </View>
+      )}
       <Text style={[font.title, { color: c.text, textAlign: 'center' }]}>{title}</Text>
       <Text style={[font.small, { color: c.textMuted, textAlign: 'center' }]}>{subtitle}</Text>
     </View>
@@ -456,11 +471,11 @@ function Detector({
                     },
                   ]}
                 >
-                  <Text style={[font.body, { color: t ? '#fff' : c.text, fontWeight: '700', fontSize: 14 }]}>
+                  <Text style={[font.body, { color: t ? '#fff' : c.text, fontWeight: '700', fontSize: fs(14) }]}>
                     {n === 1 ? `${n} ${formatShortDate(d).split(' ')[1].slice(0, 3)}` : n}
                   </Text>
                   {(t || isToday) && (
-                    <Text style={[font.caption, { color: t ? '#fff' : sc.ISTIRAHAT.light, fontSize: 8 }]}>
+                    <Text style={[font.caption, { color: t ? '#fff' : sc.ISTIRAHAT.light, fontSize: fs(8) }]}>
                       {t ? sc[t].short : 'bugün'}
                     </Text>
                   )}
@@ -552,11 +567,11 @@ function MatchCard({
           const d = addDays(todayKey, i);
           return (
             <View key={d} style={[styles.stripCell, { backgroundColor: sc[t].soft, borderColor: sc[t].border }]}>
-              <Text style={[font.caption, { color: c.textFaint, fontSize: 9 }]}>
+              <Text style={[font.caption, { color: c.textFaint, fontSize: fs(9) }]}>
                 {i === 0 ? 'Bugün' : WEEKDAYS_SHORT_TR[weekdayIndex(fromDateKey(d))]}
               </Text>
               <Text style={[font.body, { color: c.text, fontWeight: '800' }]}>{Number(d.slice(8))}</Text>
-              <Text style={[font.caption, { color: sc[t].light, fontSize: 10 }]}>{sc[t].short}</Text>
+              <Text style={[font.caption, { color: sc[t].light, fontSize: fs(10) }]}>{sc[t].short}</Text>
             </View>
           );
         })}
@@ -571,6 +586,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 5, borderRadius: 3 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: -spacing.sm },
   hero: { alignItems: 'center', gap: 6, marginVertical: spacing.sm },
+  heroLogo: { width: 84, height: 84, borderRadius: 22 },
   heroIcon: {
     width: 76,
     height: 76,
@@ -601,7 +617,7 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   older: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  wd: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 10, marginBottom: 4 },
+  wd: { width: `${100 / 7}%`, textAlign: 'center', fontSize: fs(10), marginBottom: 4 },
   cellWrap: { width: `${100 / 7}%`, padding: 2.5 },
   cell: { aspectRatio: 0.95, borderRadius: radius.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   brushRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

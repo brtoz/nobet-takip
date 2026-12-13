@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TimeString } from '@/types';
 import { formatTime, parseTime } from '@/lib/date';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 import { Button } from './Button';
 import { PressableScale } from './PressableScale';
 
@@ -35,12 +35,12 @@ export function TimeField({ label, value, onChange, accent, hint }: Props) {
         accessibilityLabel={`${label}: ${value}`}
         style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}
       >
-        <Text style={[font.caption, { color: c.textFaint, fontSize: 10 }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
+        <Text style={[font.caption, { color: c.textFaint, fontSize: fs(10) }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
         <View style={styles.valueRow}>
           <Ionicons name="time-outline" size={18} color={accent ?? c.accent} />
           <Text style={[styles.value, { color: c.text }]}>{value}</Text>
         </View>
-        {hint ? <Text style={[font.small, { color: c.textFaint, fontSize: 11 }]}>{hint}</Text> : null}
+        {hint ? <Text style={[font.small, { color: c.textFaint, fontSize: fs(11) }]}>{hint}</Text> : null}
       </PressableScale>
       {open && (
         <TimePickerModal
@@ -154,7 +154,7 @@ function TimePickerModal({
 const styles = StyleSheet.create({
   field: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  value: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  value: { fontSize: fs(24), fontWeight: '800', fontVariant: ['tabular-nums'] },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
     borderTopLeftRadius: radius.xl,
@@ -164,11 +164,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   handle: { width: 44, height: 5, borderRadius: 3, alignSelf: 'center' },
-  preview: { fontSize: 44, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
+  preview: { fontSize: fs(44), fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
   cols: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  colLabel: { textAlign: 'center', marginBottom: 6, fontSize: 10 },
+  colLabel: { textAlign: 'center', marginBottom: 6, fontSize: fs(10) },
   col: { height: ITEM_H * 5 },
-  colon: { fontSize: 28, fontWeight: '800', marginTop: 20 },
+  colon: { fontSize: fs(28), fontWeight: '800', marginTop: 20 },
   option: {
     height: ITEM_H - 6,
     marginVertical: 3,
@@ -176,6 +176,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  optionText: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  optionText: { fontSize: fs(20), fontWeight: '700', fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: spacing.sm },
 });

@@ -27,7 +27,7 @@ import { confirmAction, showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 
 const PRESETS = SHIFT_SYSTEMS.map((sys) => ({
   id: sys.id,
@@ -120,7 +120,7 @@ export default function PatternScreen() {
                   <View key={i} style={[styles.dot, { backgroundColor: sc[t].main }]} />
                 ))}
               </View>
-              <Text style={[font.small, { color: c.textMuted, fontSize: 11 }]} numberOfLines={2}>
+              <Text style={[font.small, { color: c.textMuted, fontSize: fs(11) }]} numberOfLines={4}>
                 {pr.desc}
               </Text>
             </PressableScale>
@@ -150,14 +150,14 @@ export default function PatternScreen() {
                   accessibilityLabel={`${i + 1}. gün ${sc[t].label}, kaldırmak için dokunun`}
                   style={[styles.seqItem, { backgroundColor: sc[t].soft, borderColor: sc[t].border }]}
                 >
-                  <Text style={[font.caption, { color: c.textFaint, fontSize: 9 }]}>{i + 1}. GÜN</Text>
+                  <Text style={[font.caption, { color: c.textFaint, fontSize: fs(9) }]}>{i + 1}. GÜN</Text>
                   <Text style={[font.caption, { color: sc[t].light }]}>{sc[t].short}</Text>
                 </PressableScale>
               </Animated.View>
             ))}
             {sequence.length === 0 && <Text style={[font.small, { color: c.textFaint }]}>Aşağıdan gün ekleyin.</Text>}
           </Animated.View>
-          <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
+          <Text style={[font.small, { color: c.textFaint, fontSize: fs(12) }]}>
             Bir günü kaldırmak için üzerine dokunun.
           </Text>
           <View style={styles.addRow}>
@@ -172,7 +172,7 @@ export default function PatternScreen() {
                 accessibilityLabel={`${sc[t].label} ekle`}
               >
                 <ShiftIcon type={t} size={28} />
-                <Text style={[font.caption, { color: sc[t].light, fontSize: 10 }]}>+ {sc[t].label}</Text>
+                <Text style={[font.caption, { color: sc[t].light, fontSize: fs(10) }]}>+ {sc[t].label}</Text>
               </PressableScale>
             ))}
           </View>
@@ -189,7 +189,7 @@ export default function PatternScreen() {
           <View style={styles.preview}>
             {preview.map(({ d, t }) => (
               <View key={d} style={styles.previewCell}>
-                <Text style={[font.caption, { color: c.textFaint, fontSize: 9 }]}>
+                <Text style={[font.caption, { color: c.textFaint, fontSize: fs(9) }]}>
                   {WEEKDAYS_SHORT_TR[weekdayIndex(fromDateKey(d))]}
                 </Text>
                 <View
@@ -202,7 +202,7 @@ export default function PatternScreen() {
                   ]}
                 >
                   <Text style={[font.small, { color: c.text, fontWeight: '700' }]}>{Number(d.slice(8))}</Text>
-                  <Text style={[font.caption, { color: t ? sc[t].light : c.textFaint, fontSize: 10 }]}>
+                  <Text style={[font.caption, { color: t ? sc[t].light : c.textFaint, fontSize: fs(10) }]}>
                     {t ? sc[t].short : '–'}
                   </Text>
                 </View>

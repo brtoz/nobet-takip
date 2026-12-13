@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { DateKey, ShiftOccurrence } from '@/types';
 import { formatClock, formatDurationHuman, formatLongDate, fromDateKey, toDateKey } from '@/lib/date';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 import { Button } from './Button';
 import { Card } from './Card';
 import { ShiftBadge } from './ShiftBadge';
@@ -54,7 +54,7 @@ export function DayDetailCard({ date, occurrence: o, onEdit, onDelete, compact }
           </View>
         )}
         {o && !compact && (
-          <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
+          <Text style={[font.small, { color: c.textFaint, fontSize: fs(12) }]}>
             {o.source === 'pattern' ? 'Tekrarlayan düzenden oluşturuldu' : 'Elle eklendi'}
           </Text>
         )}
@@ -88,7 +88,7 @@ function InfoCell({
   return (
     <View style={styles.cell}>
       <Ionicons name={icon} size={16} color={color} />
-      <Text style={[font.caption, { color: c.textFaint, fontSize: 10 }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
+      <Text style={[font.caption, { color: c.textFaint, fontSize: fs(10) }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
       <Text style={[font.body, font.mono, { color: c.text, fontWeight: '800' }]}>{value}</Text>
     </View>
   );

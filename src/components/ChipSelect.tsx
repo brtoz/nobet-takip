@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { font, radius } from '@/theme';
 import { PressableScale } from './PressableScale';
@@ -15,7 +15,7 @@ export function ChipSelect<T extends string | number>({ options, value, onChange
   const c = useTheme();
   const tint = accent ?? c.accent;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    <View style={styles.row}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -33,11 +33,12 @@ export function ChipSelect<T extends string | number>({ options, value, onChange
           </PressableScale>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 8, paddingVertical: 2 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1 },
+  // Dar ekranda seçenekler alt satıra sarar (yatay kaydırmada gizli kalmasın)
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1 },
 });

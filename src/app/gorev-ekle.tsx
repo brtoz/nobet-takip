@@ -18,7 +18,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppStore } from '@/store/AppStore';
 import { dutyColors } from '@/theme/colors';
 import { DUTY_KINDS, type DutyKind } from '@/types';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 
 export default function AddDutyScreen() {
   const c = useTheme();
@@ -38,8 +38,6 @@ export default function AddDutyScreen() {
       return;
     }
     setParsed(res);
-    // Gizlilik: ham mesaj (isim, birlik, plaka, güzergah) ekranda ve bellekte tutulmaz
-    setText('');
   };
 
   const pasteAndSolve = async () => {
@@ -48,7 +46,14 @@ export default function AddDutyScreen() {
       showAlert('Pano boş', 'Önce görev mesajını kopyalayın ya da aşağıdaki kutuya yapıştırın.');
       return;
     }
+    // Pano metni kutuya yazılır ki kullanıcı neyin çözümlendiğini görsün
+    setText(clip);
     solve(clip);
+  };
+
+  const clear = () => {
+    setText('');
+    setParsed(null);
   };
 
   const setKind = (i: number, kind: DutyKind) =>
@@ -97,17 +102,25 @@ export default function AddDutyScreen() {
           autoCorrect={false}
           style={[styles.input, { color: c.text, backgroundColor: c.surfaceHigh, borderColor: c.border }]}
         />
-        <Button
-          title="Çözümle"
-          icon="sparkles-outline"
-          variant="secondary"
-          disabled={!text.trim()}
-          onPress={() => solve(text)}
-        />
+        <View style={styles.actions}>
+          <View style={{ flex: 1 }}>
+            <Button title="Temizle" icon="trash-outline" variant="ghost" disabled={!text && !parsed} onPress={clear} />
+          </View>
+          <View style={{ flex: 1.4 }}>
+            <Button
+              title="Çözümle"
+              icon="sparkles-outline"
+              variant="secondary"
+              disabled={!text.trim()}
+              onPress={() => solve(text)}
+            />
+          </View>
+        </View>
         <View style={styles.note}>
           <Ionicons name="lock-closed" size={14} color={c.textFaint} />
           <Text style={[font.small, { color: c.textFaint, flex: 1 }]}>
-            Yalnızca görev türü ve saatler kaydedilir. İsimler, birlik, telsiz kodu, plaka ve güzergah saklanmaz.
+            Yalnızca görev türü ve saatler kaydedilir. İsimler, birlik, telsiz kodu, plaka ve güzergah saklanmaz; metin
+            ekrandan çıkınca silinir.
           </Text>
         </View>
       </Card>
@@ -191,9 +204,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
     padding: spacing.md,
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 20,
   },
+  actions: { flexDirection: 'row', gap: spacing.sm },
   note: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   icon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

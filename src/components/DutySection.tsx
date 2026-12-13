@@ -14,7 +14,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppStore } from '@/store/AppStore';
 import { dutyColors } from '@/theme/colors';
 import { DUTY_KINDS, type Duty } from '@/types';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 
 interface Timed {
   duty: Duty;
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   icon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  big: { fontSize: 36, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -1 },
-  mid: { fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+  big: { fontSize: fs(36), fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  mid: { fontSize: fs(28), fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
   sub: {
     flexDirection: 'row',
     alignItems: 'center',

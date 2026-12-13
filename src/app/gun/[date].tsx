@@ -16,7 +16,7 @@ import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 
 export default function DayScreen() {
   const params = useLocalSearchParams<{ date: string }>();
@@ -97,8 +97,8 @@ export default function DayScreen() {
                 ]}
               >
                 <ShiftIcon type={t} size={34} variant={active ? 'solid' : 'soft'} />
-                <Text style={[font.caption, { color: p.light, fontSize: 10 }]}>{p.label}</Text>
-                <Text style={[font.small, { color: c.textFaint, fontSize: 11 }]}>
+                <Text style={[font.caption, { color: p.light, fontSize: fs(10) }]}>{p.label}</Text>
+                <Text style={[font.small, { color: c.textFaint, fontSize: fs(11) }]}>
                   {data.settings.shiftTimes[t].start}–{data.settings.shiftTimes[t].end}
                 </Text>
               </PressableScale>

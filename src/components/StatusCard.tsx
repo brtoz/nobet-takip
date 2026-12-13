@@ -11,7 +11,7 @@ import { useLiveStatus } from '@/hooks/useSchedule';
 import { useWeather } from '@/hooks/useWeather';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shadow, shiftColors, spacing } from '@/theme';
+import { font, radius, shadow, shiftColors, spacing, fs } from '@/theme';
 import { ProgressBar } from './ProgressBar';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
@@ -116,7 +116,7 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
               </Text>
             </View>
             <View style={styles.countBox}>
-              <Text style={[font.caption, styles.dim, { fontSize: 9 }]}>KALAN SÜRE</Text>
+              <Text style={[font.caption, styles.dim, { fontSize: fs(9) }]}>KALAN SÜRE</Text>
               <Text style={[styles.countdown, font.mono]} accessibilityLiveRegion="polite">
                 {formatCountdown(next.start.getTime() - now.getTime())}
               </Text>
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.12)',
   },
   weatherRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -6 },
-  temp: { color: '#fff', fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  temp: { color: '#fff', fontSize: fs(24), fontWeight: '800', fontVariant: ['tabular-nums'] },
   tip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'flex-end',
   },
-  countdown: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  countdown: { color: '#fff', fontSize: fs(20), fontWeight: '800' },
   idleIcon: {
     width: 58,
     height: 58,

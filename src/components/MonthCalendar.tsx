@@ -9,7 +9,7 @@ import { MONTHS_TR, WEEKDAYS_SHORT_TR, fromDateKey, monthGrid } from '@/lib/date
 import { occurrenceFor } from '@/lib/schedule';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 import { Card } from './Card';
 import { IconButton } from './IconButton';
 import { PressableScale } from './PressableScale';
@@ -57,7 +57,7 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
       <View style={styles.header}>
         <IconButton icon="chevron-back" label="Önceki ay" size={38} onPress={() => onChangeMonth(-1)} />
         <View style={{ alignItems: 'center', flex: 1 }}>
-          <Text style={[font.heading, { color: c.text, fontSize: 18 }]}>{MONTHS_TR[month0]}</Text>
+          <Text style={[font.heading, { color: c.text, fontSize: fs(18) }]}>{MONTHS_TR[month0]}</Text>
           <Text style={[font.small, { color: c.textMuted }]}>{year}</Text>
         </View>
         <IconButton icon="chevron-forward" label="Sonraki ay" size={38} onPress={() => onChangeMonth(1)} />
@@ -135,12 +135,12 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
         {legendTypes.map((t) => (
           <View key={t} style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: sc[t].main }]} />
-            <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>{sc[t].label}</Text>
+            <Text style={[font.small, { color: c.textMuted, fontSize: fs(12) }]}>{sc[t].label}</Text>
           </View>
         ))}
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { borderWidth: 2, borderColor: c.gold }]} />
-          <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>Bugün</Text>
+          <Text style={[font.small, { color: c.textMuted, fontSize: fs(12) }]}>Bugün</Text>
         </View>
       </View>
     </Card>
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   weekRow: { flexDirection: 'row', marginBottom: 6 },
-  weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 10 },
+  weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: fs(10) },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cellWrap: { width: `${100 / 7}%`, padding: 2.5 },
   cell: {
@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: 1,
   },
-  dayNum: { fontSize: 15, fontWeight: '700' },
-  tag: { fontSize: 8.5, fontWeight: '900', letterSpacing: 0.2, height: 13, lineHeight: 13 },
+  dayNum: { fontSize: fs(15), fontWeight: '700' },
+  tag: { fontSize: fs(8.5), fontWeight: '900', letterSpacing: 0.2, height: 13, lineHeight: 13 },
   todayDot: { position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

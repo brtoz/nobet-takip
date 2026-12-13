@@ -3,7 +3,7 @@ import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
-import { brand, font, radius, spacing } from '@/theme';
+import { brand, font, radius, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -29,7 +29,7 @@ function RowShell({ icon, iconColor, title, subtitle, children, last }: BaseProp
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]} numberOfLines={3}>
+          <Text style={[font.small, { color: c.textMuted, fontSize: fs(12) }]} numberOfLines={3}>
             {subtitle}
           </Text>
         ) : null}

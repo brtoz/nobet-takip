@@ -6,7 +6,7 @@ import Animated, { FadeInRight } from 'react-native-reanimated';
 import type { DateKey, ShiftOccurrence } from '@/types';
 import { formatClock, formatDayLabel, formatShortDate } from '@/lib/date';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
 
@@ -49,7 +49,7 @@ export const UpcomingList = memo(function UpcomingList({ days, todayKey, onPress
                   <Text style={[font.small, { color: c.textFaint, marginTop: -6 }]}>{formatShortDate(date)}</Text>
                   <ShiftIcon type={o.type} size={36} />
                   <Text
-                    style={[font.body, { color: p.light, fontWeight: '800', fontSize: compact ? 11 : 13 }]}
+                    style={[font.body, { color: p.light, fontWeight: '800', fontSize: fs(compact ? 11 : 13) }]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
                     minimumFontScale={0.7}
@@ -57,7 +57,7 @@ export const UpcomingList = memo(function UpcomingList({ days, todayKey, onPress
                     {p.label}
                   </Text>
                   <Text
-                    style={[font.small, font.mono, { color: c.text, fontSize: compact ? 11 : 12 }]}
+                    style={[font.small, font.mono, { color: c.text, fontSize: fs(compact ? 11 : 12) }]}
                     numberOfLines={2}
                   >
                     {formatClock(o.start)}–{formatClock(o.end)}

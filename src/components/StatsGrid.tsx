@@ -5,7 +5,7 @@ import { SHIFT_TYPES, type ShiftType } from '@/types';
 import type { MonthStats } from '@/lib/schedule';
 import { MONTHS_TR } from '@/lib/date';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing } from '@/theme';
+import { font, radius, spacing, fs } from '@/theme';
 import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
 import { ShiftIcon } from './ShiftIcon';
@@ -17,7 +17,7 @@ export const StatsGrid = memo(function StatsGrid({ stats, month0 }: { stats: Mon
   const types: readonly ShiftType[] = used.length > 0 ? used : ['NOBET', 'MESAI', 'ISTIRAHAT'];
   return (
     <View style={{ gap: spacing.sm + 2 }}>
-      <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>Geçen gün / ayın toplamı</Text>
+      <Text style={[font.small, { color: c.textFaint, fontSize: fs(12) }]}>Geçen gün / ayın toplamı</Text>
       <View style={styles.row}>
         {types.map((t) => {
           const p = sc[t];
@@ -31,8 +31,10 @@ export const StatsGrid = memo(function StatsGrid({ stats, month0 }: { stats: Mon
                 {stats.elapsedCounts[t]}
                 <Text style={[styles.total, { color: c.textFaint }]}> / {stats.counts[t]}</Text>
               </Text>
-              <Text style={[font.caption, { color: p.light, fontSize: 10 }]}>{p.label}</Text>
-              <Text style={[font.small, { color: c.textFaint, fontSize: 11 }]}>{Math.round(stats.hours[t])} saat</Text>
+              <Text style={[font.caption, { color: p.light, fontSize: fs(10) }]}>{p.label}</Text>
+              <Text style={[font.small, { color: c.textFaint, fontSize: fs(11) }]}>
+                {Math.round(stats.hours[t])} saat
+              </Text>
             </View>
           );
         })}
@@ -49,7 +51,7 @@ export const StatsGrid = memo(function StatsGrid({ stats, month0 }: { stats: Mon
             </Text>
           </View>
           <ProgressBar value={stats.elapsedDays / stats.totalDays} color={c.accent} track={c.surfaceHigh} />
-          <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
+          <Text style={[font.small, { color: c.textFaint, fontSize: fs(12) }]}>
             {MONTHS_TR[month0]} ayında {stats.assignedDays} gün görev planlı
           </Text>
         </View>
@@ -69,8 +71,8 @@ const styles = StyleSheet.create({
     gap: 4,
     alignItems: 'flex-start',
   },
-  total: { fontSize: 16, fontWeight: '700' },
-  count: { fontSize: 28, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  total: { fontSize: fs(16), fontWeight: '700' },
+  count: { fontSize: fs(28), fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   elapsed: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   calIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between' },
