@@ -33,7 +33,7 @@ function RootNavigator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  // İKK: Ekran görüntüsü/kaydı ve son uygulamalar önizlemesi engeli (Android FLAG_SECURE)
+  // Ekran görüntüsü/kaydı ve son uygulamalar önizlemesi engeli (Android FLAG_SECURE)
   const protect = data.settings.screenProtection;
   useEffect(() => {
     if (!ready || Platform.OS === 'web') return;

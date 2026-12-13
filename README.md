@@ -14,38 +14,9 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 | **Görevler** | Ekleme, düzenleme, silme · Başlangıç/bitiş saati seçimi · İstenen tarihe atama · Tekrar (her gün, gün aşırı, 3 günde bir, haftalık) · Gün detay ekranında hızlı atama |
 | **Tekrarlayan düzen** | 24/48, 24/24, N‑İ‑M‑M, 5+2 hazır düzenler veya 60 güne kadar özel döngü, 14 günlük önizleme. Elle girilen görevler düzenin önüne geçer. |
 | **Sayaçlar** | Sonraki nöbet / mesai / istirahate gün‑saat‑dakika‑saniye geri sayım, devam eden görevin bitimine kalan süre, sonraki 5 görev |
-| **Ayarlar** | Takma ad · Varsayılan vardiya saatleri · Bildirim ayarları · Tema (Jandarma Kurumsal, Gece Laciverti, AMOLED) · Dokunsal geri bildirim · Ekran görüntüsü engeli · JSON yedekleme / geri yükleme · Hakkında · Verileri sıfırlama |
+| **Ayarlar** | Takma ad · Varsayılan vardiya saatleri · Bildirim ayarları · Tema (Lacivert, Gece Laciverti, AMOLED) · Dokunsal geri bildirim · Ekran görüntüsü engeli · JSON yedekleme / geri yükleme · Hakkında · Verileri sıfırlama |
 | **Bildirimler** | Nöbet öncesi, mesai öncesi (süre seçilebilir), istirahat başlangıcı, kullanıcı tanımlı özel hatırlatmalar, test bildirimi |
-| **İletişim** | 112 / 156 hızlı arama, İKK güvenlik hatırlatmaları |
-
-### Kurumsal renkler
-
-Arka plan ve vurgu renkleri Jandarma Kurumsal Kimlik Kılavuzu'ndaki renklerden türetilir (`src/theme/colors.ts` → `brand`):
-
-| Renk | CMYK | RGB | HEX |
-| --- | --- | --- | --- |
-| Kırmızı | 0 / 100 / 100 / 0 | 255 / 0 / 0 | `#FF0000` |
-| Lacivert | 100 / 98 / 10 / 11 | 0 / 0 / 140 | `#00008C` |
-
-Uygulama resmî amblem veya logo kullanmaz; kişisel planlama aracıdır.
-
-### 🔒 İstihbarata Karşı Koyma (İKK) önlemleri
-
-| Risk | Önlem |
-| --- | --- |
-| Görev programının üçüncü kişilere sızması | Program paylaşma butonu kaldırıldı. Uygulama internete veri göndermez. |
-| Personelin kimliğinin belirlenmesi | Rütbe alanı kaldırıldı; yalnızca karşılama için **takma ad** tutulur. |
-| Görev yeri / devriye bilgisinin kaydedilmesi | Serbest metin **not alanı kaldırıldı**. |
-| Komuta ve personel iletişim bilgilerinin toplanması | **Kişi rehberi kaldırıldı**; yalnızca 112 / 156 kısayolları var. |
-| Herkese açık platformlara bilgi yazılması | GitHub geri bildirim bağlantısı kaldırıldı. |
-| Kilit ekranından bilgi okunması | Bildirim kanalı `PRIVATE`: kilit ekranında içerik gizlenir. |
-| Ekran görüntüsü / son uygulamalar önizlemesi | `FLAG_SECURE` ile engellenir (Ayarlar → Güvenlik, varsayılan açık). |
-| Verinin bulut yedeğine (Google Drive) kopyalanması | Android `allowBackup="false"`. |
-| Yedek dosyasının yayılması | Dışa aktarmadan önce uyarı gösterilir (şifresiz olduğu, mesajlaşma uygulamalarıyla gönderilmemesi gerektiği). |
-| Geliştiricinin APK üzerinden tanınması | Android paket adı kişisel kullanıcı adı içermez (`com.nobettakip.app`); uygulama içi başlık nötr ("Nöbet Takip"). |
-| Eski sürümden kalan hassas veriler | Veri okunurken eski `rank`, `note` ve `contacts` alanları otomatik silinir (birim testiyle doğrulanır). |
-
-> Depo herkese açıksa yalnızca kaynak kod paylaşılır; kişisel veri, anahtar veya derleme çıktısı depoya girmez (`.gitignore`). Kurumsal kullanım öncesinde birliğinizin İKK/bilgi güvenliği birimine danışın.
+| **İletişim** | 112 / 156 hızlı arama, güvenlik hatırlatmaları |
 
 ### Hesaplama kuralları
 

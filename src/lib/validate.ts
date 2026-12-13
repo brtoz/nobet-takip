@@ -101,7 +101,7 @@ function normalizeReminder(v: unknown): CustomReminder | null {
 }
 
 /**
- * İKK notu: Eski sürümlerde bulunan not, rütbe ve kişi rehberi alanları okunurken
+ * Not: Eski sürümlerde bulunan not, rütbe ve kişi rehberi alanları okunurken
  * bilerek atılır; böylece güncelleme veya yedekten geri yüklemeyle cihazda kalmazlar.
  *
  * Dışarıdan gelen veriyi (depolama veya yedek dosyası) doğrular ve güncel şemaya çevirir.

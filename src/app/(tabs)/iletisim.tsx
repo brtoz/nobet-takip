@@ -24,7 +24,7 @@ const EMERGENCY: { number: string; title: string; desc: string; colors: [string,
   },
 ];
 
-/** İstihbarata Karşı Koyma (İKK) kapsamında kişisel cihaz kullanımı için temel hatırlatmalar. */
+/** Kişisel cihaz kullanımı için temel güvenlik hatırlatmaları. */
 const SECURITY_TIPS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'lock-closed',

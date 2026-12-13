@@ -32,7 +32,7 @@ export async function ensureChannel(): Promise<void> {
     importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 200, 250],
     lightColor: '#FF0000',
-    // İKK: Kilit ekranında yalnızca "içerik gizlendi" görünür, görev türü/saatleri görünmez
+    // Kilit ekranında yalnızca "içerik gizlendi" görünür, görev türü/saatleri görünmez
     lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
   });
 }

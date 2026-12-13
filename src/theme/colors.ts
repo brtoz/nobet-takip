@@ -1,22 +1,12 @@
 import type { ShiftType, ThemeName } from '@/types';
 
-/**
- * Jandarma kurumsal kimlik renkleri (Kurumsal Kimlik Kılavuzu).
- *
- * | Renk      | CMYK            | RGB         | HEX     |
- * | --------- | --------------- | ----------- | ------- |
- * | Kırmızı   | 0 / 100 / 100 / 0 | 255 / 0 / 0 | #FF0000 |
- * | Lacivert  | 100 / 98 / 10 / 11 | 0 / 0 / 140 | #00008C |
- *
- * Koyu zemin tonları kurumsal lacivertin koyulaştırılmış hâlleridir; tüm uygulama
- * renkleri buradan türetilir.
- */
+/** Uygulamanın temel renkleri; tüm tema renkleri buradan türetilir. */
 export const brand = {
   red: '#FF0000',
   redDark: '#A30000',
   navy: '#00008C',
   navyDark: '#00005C',
-  /** Arka plan için koyulaştırılmış kurumsal lacivert */
+  /** Arka plan için koyu lacivert */
   navyDeep: '#03032A',
   white: '#FFFFFF',
 } as const;
@@ -109,7 +99,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
   jandarma: {
     ...base,
     name: 'jandarma',
-    label: 'Jandarma Kurumsal',
+    label: 'Lacivert',
     background: brand.navyDeep,
     backgroundAlt: '#08084A',
     surface: '#0B0B45',

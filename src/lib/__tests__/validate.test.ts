@@ -40,7 +40,7 @@ describe('veri doğrulama', () => {
     expect(d.reminders).toHaveLength(1);
   });
 
-  test('İKK: eski sürümlerden kalan rütbe, not ve kişi rehberi atılır', () => {
+  test('eski sürümlerden kalan rütbe, not ve kişi rehberi atılır', () => {
     const d = normalizeAppData({
       schemaVersion: 1,
       settings: { userName: 'Kartal', rank: 'Üsteğmen' },

@@ -65,7 +65,7 @@ export interface NotificationSettings {
 export type ThemeName = 'jandarma' | 'gece' | 'amoled';
 
 export interface Settings {
-  /** Yalnızca karşılama mesajında görünen takma ad (İKK: gerçek kimlik/rütbe saklanmaz). */
+  /** Yalnızca karşılama mesajında görünen takma ad (gerçek kimlik/rütbe saklanmaz). */
   userName: string;
   shiftTimes: Record<ShiftType, ShiftTimes>;
   notifications: NotificationSettings;
