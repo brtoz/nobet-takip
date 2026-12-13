@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 import type { DateKey, ShiftOccurrence } from '@/types';
 import { formatClock, formatDayLabel, formatShortDate } from '@/lib/date';
@@ -19,8 +19,15 @@ interface Props {
 export const UpcomingList = memo(function UpcomingList({ days, todayKey, onPress }: Props) {
   const c = useTheme();
   const sc = useShiftColors();
+  const compact = useWindowDimensions().width < 380;
+  /** Dar ekranda uzun gün adları kısaltılır (ÇARŞAMBA → ÇAR) */
+  const dayLabel = (date: DateKey) => {
+    const l = formatDayLabel(date, todayKey).toLocaleUpperCase('tr-TR');
+    return compact && l.length > 6 ? l.slice(0, 3) : l;
+  };
+  const cardStyle = compact ? [styles.card, styles.cardCompact] : styles.card;
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, compact && { gap: spacing.sm }]}>
       {days.map(({ date, occurrence: o }, i) => {
         const p = o ? sc[o.type] : null;
         return (
@@ -33,25 +40,33 @@ export const UpcomingList = memo(function UpcomingList({ days, todayKey, onPress
               {p && o ? (
                 <LinearGradient
                   colors={[p.soft, 'rgba(255,255,255,0.02)']}
-                  style={[styles.card, { borderColor: p.border }]}
+                  style={[cardStyle, { borderColor: p.border }]}
                 >
                   <View style={[styles.stripe, { backgroundColor: p.main }]} />
-                  <Text style={[font.caption, { color: c.textMuted }]}>
-                    {formatDayLabel(date, todayKey).toLocaleUpperCase('tr-TR')}
+                  <Text style={[font.caption, { color: c.textMuted }]} numberOfLines={1}>
+                    {dayLabel(date)}
                   </Text>
                   <Text style={[font.small, { color: c.textFaint, marginTop: -6 }]}>{formatShortDate(date)}</Text>
                   <ShiftIcon type={o.type} size={36} />
-                  <Text style={[font.body, { color: p.light, fontWeight: '800', fontSize: 13 }]} numberOfLines={1}>
+                  <Text
+                    style={[font.body, { color: p.light, fontWeight: '800', fontSize: compact ? 11 : 13 }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
                     {p.label}
                   </Text>
-                  <Text style={[font.small, font.mono, { color: c.text, fontSize: 12 }]}>
+                  <Text
+                    style={[font.small, font.mono, { color: c.text, fontSize: compact ? 11 : 12 }]}
+                    numberOfLines={2}
+                  >
                     {formatClock(o.start)}–{formatClock(o.end)}
                   </Text>
                 </LinearGradient>
               ) : (
-                <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface }]}>
-                  <Text style={[font.caption, { color: c.textMuted }]}>
-                    {formatDayLabel(date, todayKey).toLocaleUpperCase('tr-TR')}
+                <View style={[cardStyle, { borderColor: c.border, backgroundColor: c.surface }]}>
+                  <Text style={[font.caption, { color: c.textMuted }]} numberOfLines={1}>
+                    {dayLabel(date)}
                   </Text>
                   <Text style={[font.small, { color: c.textFaint, marginTop: -6 }]}>{formatShortDate(date)}</Text>
                   <View style={[styles.empty, { borderColor: c.border }]}>
@@ -79,6 +94,7 @@ const styles = StyleSheet.create({
     minHeight: 168,
     overflow: 'hidden',
   },
+  cardCompact: { padding: spacing.sm + 2, paddingTop: spacing.md, minHeight: 156 },
   stripe: { position: 'absolute', top: 0, left: 0, right: 0, height: 3 },
   empty: {
     width: 36,

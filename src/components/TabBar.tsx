@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHaptics } from '@/hooks/useHaptics';
@@ -23,9 +23,18 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const { tap } = useHaptics();
+  // Dar ekranlarda (≤360 dp) etkin sekme etiketi sığsın diye boşluklar küçülür
+  const compact = useWindowDimensions().width < 380;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      <View style={[styles.bar, shadow.card, { backgroundColor: c.tabBar, borderColor: c.border }]}>
+      <View
+        style={[
+          styles.bar,
+          shadow.card,
+          { backgroundColor: c.tabBar, borderColor: c.border },
+          compact && { padding: 4 },
+        ]}
+      >
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
@@ -45,9 +54,12 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
-              style={[styles.item, focused && styles.itemFocused]}
+              style={[styles.item, focused && (compact ? styles.itemFocusedCompact : styles.itemFocused)]}
             >
-              <Animated.View layout={LinearTransition.springify().damping(18)} style={styles.itemInner}>
+              <Animated.View
+                layout={LinearTransition.springify().damping(18)}
+                style={[styles.itemInner, compact && { paddingHorizontal: 8, gap: 4 }]}
+              >
                 {focused && (
                   <LinearGradient
                     colors={[brand.red, brand.redDark]}
@@ -56,9 +68,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                     style={[StyleSheet.absoluteFill, { borderRadius: radius.pill }]}
                   />
                 )}
-                <Ionicons name={focused ? on : off} size={21} color={focused ? '#fff' : c.textMuted} />
+                <Ionicons name={focused ? on : off} size={compact ? 19 : 21} color={focused ? '#fff' : c.textMuted} />
                 {focused && (
-                  <Animated.Text entering={FadeIn.duration(200)} style={styles.label} numberOfLines={1}>
+                  <Animated.Text
+                    entering={FadeIn.duration(200)}
+                    style={[styles.label, compact && { fontSize: 12 }]}
+                    numberOfLines={1}
+                  >
                     {label}
                   </Animated.Text>
                 )}
@@ -84,6 +100,7 @@ const styles = StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center' },
   itemFocused: { flex: 1.7 },
+  itemFocusedCompact: { flex: 2.4 },
   itemInner: {
     flexDirection: 'row',
     alignItems: 'center',

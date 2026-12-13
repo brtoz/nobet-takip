@@ -1,61 +1,118 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Card } from '@/components/Card';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
+import { CHANGELOG } from '@/lib/changelog';
 import { useTheme } from '@/hooks/useTheme';
-import { brand, font, radius, spacing } from '@/theme';
+import { font, radius, spacing } from '@/theme';
 
-const FEATURES: [keyof typeof Ionicons.glyphMap, string][] = [
-  ['calendar', 'Pazartesi başlangıçlı aylık görev takvimi'],
-  ['repeat', 'Tekrarlayan vardiya düzenleri (24/48, 5+2 …)'],
-  ['timer', 'Saniyelik geri sayım sayaçları'],
-  ['notifications', 'Nöbet, mesai ve istirahat hatırlatmaları'],
-  ['cloud-offline', 'İnternetsiz çalışır, veriler cihazda saklanır'],
-  ['save', 'JSON yedekleme ve geri yükleme'],
+type Icon = keyof typeof Ionicons.glyphMap;
+
+const FEATURES: { icon: Icon; color: string; title: string; text: string }[] = [
+  { icon: 'calendar', color: '#3B82F6', title: 'Takvim', text: '24/48, 24/72, 12/36, 5+2 ve özel sistemler' },
+  { icon: 'timer', color: '#EF4444', title: 'Sayaçlar', text: 'Vardiya ve görevlere anlık geri sayım' },
+  { icon: 'clipboard', color: '#0EA5E9', title: 'Görev mesajı', text: 'Yapıştır; nizamiye, devriye, YKN ayrılsın' },
+  { icon: 'notifications', color: '#F59E0B', title: 'Hatırlatma', text: 'Zamanında bildirim ve canlı görev çipi' },
+  { icon: 'apps', color: '#22C55E', title: 'Widget', text: 'Ana ekranda bugün ve yarın' },
+  { icon: 'partly-sunny', color: '#A855F7', title: 'Hava', text: 'Göreve çıkmadan kıyafet önerisi' },
+];
+
+const PRIVACY: [Icon, string][] = [
+  ['phone-portrait-outline', 'Tüm veriler yalnızca bu cihazda saklanır; hesap veya sunucu yoktur.'],
+  ['document-lock-outline', 'Görev mesajlarından yalnızca tür ve saat kaydedilir; isim, birlik, plaka saklanmaz.'],
+  ['location-outline', 'Hava durumu açıksa yaklaşık konum (≈1 km) yalnızca hava servisine gönderilir.'],
 ];
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Constants.expoConfig?.version ?? '1.0.0';
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.1';
+  const build = Application.nativeBuildVersion;
+  const [latest, ...older] = CHANGELOG;
+
   return (
     <Screen>
       <PageHeader title="Hakkında" />
-      <View style={styles.hero}>
-        <LinearGradient colors={c.primaryGradient} style={[styles.logo, { borderWidth: 1, borderColor: brand.red }]}>
-          <Ionicons name="shield-checkmark" size={44} color="#fff" />
-        </LinearGradient>
-        <Text style={[font.title, { color: c.text }]}>Nöbet Takip</Text>
-        <Text style={[font.small, { color: c.textMuted }]}>Sürüm {version}</Text>
+
+      <Animated.View entering={FadeInDown} style={styles.hero}>
+        <Image source={require('../../assets/icon.png')} style={styles.logo} />
+        <Text style={[font.title, { color: c.text, textAlign: 'center' }]}>Nöbet Takip</Text>
+        <Text style={[font.small, { color: c.textMuted, textAlign: 'center' }]}>
+          Vardiya, nöbet ve görev planlayıcı
+        </Text>
+        <View style={[styles.versionPill, { backgroundColor: c.surfaceHigh, borderColor: c.border }]}>
+          <Text style={[font.small, { color: c.text, fontWeight: '700' }]}>
+            Sürüm {version}
+            {build ? <Text style={{ color: c.textFaint, fontWeight: '400' }}> ({build})</Text> : null}
+          </Text>
+        </View>
+      </Animated.View>
+
+      <View style={styles.grid}>
+        {FEATURES.map((f, i) => (
+          <Animated.View key={f.title} entering={FadeInDown.delay(40 * i)} style={styles.cell}>
+            <Card style={styles.featureCard}>
+              <View style={[styles.featureIcon, { backgroundColor: f.color }]}>
+                <Ionicons name={f.icon} size={18} color="#fff" />
+              </View>
+              <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>
+                {f.title}
+              </Text>
+              <Text style={[font.small, { color: c.textMuted }]} numberOfLines={4}>
+                {f.text}
+              </Text>
+            </Card>
+          </Animated.View>
+        ))}
       </View>
-      <Card style={{ gap: spacing.md }}>
-        {FEATURES.map(([icon, text]) => (
-          <View key={text} style={styles.feature}>
-            <Ionicons name={icon} size={18} color={c.accent} />
-            <Text style={[font.small, { color: c.text, flex: 1 }]}>{text}</Text>
+
+      <Card style={{ gap: spacing.sm }}>
+        <View style={styles.rowBetween}>
+          <Text style={[font.heading, { color: c.text }]}>Yenilikler</Text>
+          <Text style={[font.small, { color: c.accent, fontWeight: '700' }]}>{latest.version}</Text>
+        </View>
+        {latest.notes.map((n) => (
+          <View key={n} style={styles.line}>
+            <Ionicons name="checkmark-circle" size={16} color="#22C55E" style={{ marginTop: 2 }} />
+            <Text style={[font.small, { color: c.text, flex: 1 }]}>{n}</Text>
+          </View>
+        ))}
+        {older.map((r) => (
+          <Text key={r.version} style={[font.small, { color: c.textFaint }]}>
+            {r.version} · {r.notes.join(', ')}
+          </Text>
+        ))}
+      </Card>
+
+      <Card style={{ gap: spacing.sm }}>
+        <Text style={[font.heading, { color: c.text }]}>Gizlilik</Text>
+        {PRIVACY.map(([icon, text]) => (
+          <View key={text} style={styles.line}>
+            <Ionicons name={icon} size={16} color={c.textMuted} style={{ marginTop: 2 }} />
+            <Text style={[font.small, { color: c.textMuted, flex: 1 }]}>{text}</Text>
           </View>
         ))}
       </Card>
+
       <Text style={[font.small, { color: c.textFaint, textAlign: 'center' }]}>
-        Bu uygulama kişisel görev planlama amaçlıdır ve resmî bir kurum uygulaması değildir. Tüm veriler yalnızca bu
-        cihazda saklanır.
+        Kişisel planlama amaçlıdır; resmî bir kurum uygulaması değildir.
       </Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 6, paddingVertical: spacing.lg },
-  logo: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  feature: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  hero: { alignItems: 'center', gap: 6, paddingVertical: spacing.md },
+  logo: { width: 96, height: 96, borderRadius: radius.xl, marginBottom: spacing.sm },
+  versionPill: { marginTop: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
+  cell: { width: '50%', padding: spacing.xs },
+  featureCard: { gap: 6, flex: 1, padding: spacing.md },
+  featureIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  line: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
 });
