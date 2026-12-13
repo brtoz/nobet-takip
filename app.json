@@ -2,6 +2,7 @@
   "expo": {
     "name": "Nöbet Takip",
     "slug": "nobet-takip",
+    "owner": "brtoz",
     "scheme": "nobettakip",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -53,6 +54,11 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ad0835f2-9739-4f34-ba74-afda9c3150fd"
+      }
     }
   }
 }
