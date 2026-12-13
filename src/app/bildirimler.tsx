@@ -14,16 +14,34 @@ import { TextField } from '@/components/TextField';
 import { TimeField } from '@/components/TimeField';
 import { atTime, formatClock, formatShortDate, toDateKey } from '@/lib/date';
 import { createId } from '@/lib/id';
-import { openBatteryOptimization } from '@/lib/deviceSettings';
+import { openAutostart, openBatteryOptimization } from '@/lib/deviceSettings';
 import { canPostPromoted, liveUpdatesSupported, openLiveSettings } from '@/lib/liveSync';
-import { exactAlarmAllowed, requestExactAlarm, requestPermission, sendTestNotification } from '@/lib/notifications';
+import {
+  exactAlarmAllowed,
+  requestExactAlarm,
+  requestPermission,
+  scheduleTimingTest,
+  sendTestNotification,
+} from '@/lib/notifications';
 import { showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useNow } from '@/hooks/useNow';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { dutyColors } from '@/theme/colors';
-import type { NotificationSettings } from '@/types';
+import type { NotificationSettings, NotificationStyle } from '@/types';
 import { font, spacing } from '@/theme';
+
+const STYLE_OPTIONS: { value: NotificationStyle; label: string }[] = [
+  { value: 'standart', label: 'Standart' },
+  { value: 'alarm', label: 'Alarm' },
+  { value: 'sessiz', label: 'Sessiz' },
+];
+
+const STYLE_HINT: Record<NotificationStyle, string> = {
+  standart: 'Bildirim sesi ve türe özel titreşim',
+  alarm: 'Alarm sesiyle susturana kadar çalar, sessiz modda da duyulur',
+  sessiz: 'Ses ve titreşim yok, yalnızca bildirim',
+};
 
 const LEAD_OPTIONS = [0, 15, 30, 60, 120, 180, 720].map((m) => ({
   value: m,
@@ -31,7 +49,7 @@ const LEAD_OPTIONS = [0, 15, 30, 60, 120, 180, 720].map((m) => ({
 }));
 
 export default function NotificationsScreen() {
-  const { data, updateSettings, upsertReminder, deleteReminder, rescheduleNow } = useAppStore();
+  const { data, updateSettings, upsertReminder, deleteReminder } = useAppStore();
   const c = useTheme();
   const sc = useShiftColors();
   const n = data.settings.notifications;
@@ -89,13 +107,36 @@ export default function NotificationsScreen() {
     setTitle('');
   };
 
-  const test = async () => {
+  const test = async (style: NotificationStyle) => {
     try {
-      await sendTestNotification();
-      const count = await rescheduleNow();
-      showAlert('Test bildirimi gönderildi', `Birkaç saniye içinde gelecek. Şu an ${count} hatırlatma planlı.`);
+      await sendTestNotification(style, 'nobet');
     } catch (e) {
       showAlert('Bildirim gönderilemedi', e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const timingTest = async () => {
+    try {
+      const at = await scheduleTimingTest(data, n.style);
+      showAlert(
+        'Zaman testi kuruldu',
+        `Bildirim tam ${formatClock(at)} saatinde gelmeli. Ekranı kilitleyip bekleyin; gecikirse “Pil kısıtlamasını kaldır” ve “Otomatik başlatma” ayarlarını açın.`,
+      );
+    } catch (e) {
+      showAlert('Kurulamadı', e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const autostart = async () => {
+    try {
+      const which = await openAutostart();
+      if (which === 'app')
+        showAlert(
+          'Uygulama ayarları açıldı',
+          'Pil bölümünden “Kısıtlama yok”, varsa “Otomatik başlat” seçeneğini açın.',
+        );
+    } catch {
+      showAlert('Açılamadı', 'Ayarlar > Uygulamalar > Nöbet Takip bölümünden otomatik başlatmayı açın.');
     }
   };
 
@@ -118,6 +159,47 @@ export default function NotificationsScreen() {
           last
         />
       </SettingGroup>
+
+      <Card style={{ gap: spacing.md }}>
+        <Text style={[font.heading, { color: c.text }]}>Bildirim tarzı</Text>
+        <Text style={[font.small, { color: c.textMuted }]}>Genel</Text>
+        <ChipSelect<NotificationStyle>
+          value={n.style}
+          onChange={(v) => set({ style: v })}
+          options={STYLE_OPTIONS}
+          accent={sc.MESAI.main}
+        />
+        <Text style={[font.small, { color: c.textFaint }]}>{STYLE_HINT[n.style]}</Text>
+        <Text style={[font.small, { color: c.textMuted }]}>Nöbet ve nizamiye</Text>
+        <ChipSelect<NotificationStyle>
+          value={n.nobetStyle}
+          onChange={(v) => set({ nobetStyle: v })}
+          options={STYLE_OPTIONS}
+          accent={sc.NOBET.main}
+        />
+        <Text style={[font.small, { color: c.textFaint }]}>{STYLE_HINT[n.nobetStyle]}</Text>
+        <Text style={[font.small, { color: c.textFaint }]}>
+          Her tür kendi renginde ve farklı titreşimle gelir: nöbet uzun, mesai kısa, istirahat tek, görev üçlü.
+        </Text>
+        <View style={styles.testRow}>
+          <View style={{ flex: 1 }}>
+            <Button
+              title="Test: Genel"
+              icon="notifications-outline"
+              variant="secondary"
+              onPress={() => test(n.style)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              title="Test: Nöbet"
+              icon="shield-half-outline"
+              variant="secondary"
+              onPress={() => test(n.nobetStyle)}
+            />
+          </View>
+        </View>
+      </Card>
 
       <SettingGroup title="Görev hatırlatmaları">
         <SwitchRow
@@ -229,6 +311,20 @@ export default function NotificationsScreen() {
                 showAlert('Açılamadı', 'Ayarlar > Uygulamalar > Nöbet Takip > Pil bölümünden “Kısıtlama yok” seçin.'),
               )
             }
+          />
+          <NavRow
+            icon="rocket"
+            iconColor="#A855F7"
+            title="Otomatik başlatma"
+            subtitle="Xiaomi/Redmi/POCO'da uygulama kapanınca alarmların silinmesini önler"
+            onPress={autostart}
+          />
+          <NavRow
+            icon="stopwatch"
+            iconColor="#0EA5E9"
+            title="Zaman testi (1 dk)"
+            subtitle="Bir dakika sonrasına bildirim kurar; tam saatinde gelip gelmediğini görün"
+            onPress={timingTest}
             last
           />
         </SettingGroup>
@@ -321,13 +417,12 @@ export default function NotificationsScreen() {
           })}
         </Card>
       )}
-
-      <Button title="Test bildirimi gönder" icon="paper-plane-outline" variant="secondary" onPress={test} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  testRow: { flexDirection: 'row', gap: spacing.sm },
   lead: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   reminder: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
 });

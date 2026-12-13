@@ -23,6 +23,8 @@ export const defaultSettings: Settings = {
     dutyMinutes: 30,
     exactDelivery: true,
     liveNotification: true,
+    style: 'standart',
+    nobetStyle: 'standart',
   },
   theme: 'jandarma',
   haptics: true,

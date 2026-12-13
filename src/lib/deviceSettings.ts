@@ -23,3 +23,31 @@ export async function openBatteryOptimization(): Promise<void> {
     }
   }
 }
+
+/** Üreticinin "otomatik başlatma" ekranı (Xiaomi/Redmi/POCO, Oppo, Vivo, Huawei). */
+const AUTOSTART: [string, string][] = [
+  ['com.miui.securitycenter', 'com.miui.permcenter.autostart.AutoStartManagementActivity'],
+  ['com.coloros.safecenter', 'com.coloros.safecenter.permission.startup.StartupAppListActivity'],
+  ['com.vivo.permissionmanager', 'com.vivo.permissionmanager.activity.BgStartUpManagerActivity'],
+  ['com.huawei.systemmanager', 'com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity'],
+];
+
+/**
+ * Xiaomi gibi cihazlarda uygulama kapatılınca alarmlar silinebilir; otomatik başlatma izni bunu önler.
+ * Bulunamazsa uygulama ayrıntıları açılır. Açılan ekranın adını döner.
+ */
+export async function openAutostart(): Promise<'autostart' | 'app'> {
+  if (Platform.OS !== 'android') return 'app';
+  for (const [packageName, className] of AUTOSTART) {
+    try {
+      await IntentLauncher.startActivityAsync('android.intent.action.MAIN', { packageName, className });
+      return 'autostart';
+    } catch {
+      // bu üreticinin ekranı yok, sıradakini dene
+    }
+  }
+  await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, {
+    data: `package:${Application.applicationId ?? 'com.nobettakip.app'}`,
+  });
+  return 'app';
+}

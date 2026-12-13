@@ -87,7 +87,14 @@ export interface NotificationSettings {
   exactDelivery: boolean;
   /** Devam eden görev için canlı bildirim (Android 16+: Canlı Güncelleme) */
   liveNotification: boolean;
+  /** Bildirim tarzı: standart ses, susturana kadar çalan alarm veya sessiz */
+  style: NotificationStyle;
+  /** Nöbet hatırlatmasının tarzı (ör. yalnızca nöbet alarm gibi çalsın) */
+  nobetStyle: NotificationStyle;
 }
+
+export type NotificationStyle = 'standart' | 'alarm' | 'sessiz';
+export const NOTIFICATION_STYLES: readonly NotificationStyle[] = ['standart', 'alarm', 'sessiz'] as const;
 
 export type ThemeName = 'jandarma' | 'gunduz' | 'gece' | 'amoled';
 

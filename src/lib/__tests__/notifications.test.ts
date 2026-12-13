@@ -47,3 +47,21 @@ describe('bildirim planı', () => {
     expect(plan.some((p) => p.id === 'ozel-b')).toBe(false);
   });
 });
+
+describe('bildirim tarzları', () => {
+  test('başlıklar kısa ve emojisiz (akıllı saat/bileklik), tür ve tarz atanır', () => {
+    const d = createDefaultData();
+    d.pattern = { enabled: true, startDate: '2026-12-14', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
+    d.settings.notifications.nobetStyle = 'alarm';
+    const plan = planNotifications(d, new Date(2026, 11, 13, 6, 0));
+    const nobet = plan.find((p) => p.id === 'nobet-2026-12-14')!;
+    expect(nobet).toMatchObject({ title: 'Nöbet 1 saat sonra', kind: 'nobet', style: 'alarm', badge: 'N' });
+    expect(nobet.body).toBe('Nöbet 08:00–08:00 (24 saat)');
+    expect(plan.find((p) => p.id === 'mesai-2026-12-16')).toMatchObject({ kind: 'mesai', style: 'standart' });
+    // Emoji ve sembol yok; başlık bileklik ekranına sığacak uzunlukta
+    for (const p of plan) {
+      expect(p.title).not.toMatch(/\p{Extended_Pictographic}/u);
+      expect(p.title.length).toBeLessThanOrEqual(32);
+    }
+  });
+});

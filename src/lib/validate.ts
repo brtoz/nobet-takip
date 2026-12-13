@@ -1,11 +1,13 @@
 import {
   DUTY_KINDS,
+  NOTIFICATION_STYLES,
   SHIFT_TYPES,
   type AppData,
   type CustomReminder,
   type DayOverride,
   type Duty,
   type DutyKind,
+  type NotificationStyle,
   type RotationPattern,
   type Settings,
   type ShiftType,
@@ -63,6 +65,10 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
       dutyMinutes: num(n.dutyMinutes, d.dutyMinutes, 0, 24 * 60),
       exactDelivery: bool(n.exactDelivery, d.exactDelivery),
       liveNotification: bool(n.liveNotification, d.liveNotification),
+      style: NOTIFICATION_STYLES.includes(n.style as NotificationStyle) ? (n.style as NotificationStyle) : d.style,
+      nobetStyle: NOTIFICATION_STYLES.includes(n.nobetStyle as NotificationStyle)
+        ? (n.nobetStyle as NotificationStyle)
+        : d.nobetStyle,
     },
     theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
     haptics: bool(s.haptics, defaultSettings.haptics),
