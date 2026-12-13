@@ -19,6 +19,10 @@ export const defaultSettings: Settings = {
     mesaiMinutes: 30,
     istirahatStart: true,
     customReminders: true,
+    dutyBefore: true,
+    dutyMinutes: 30,
+    exactDelivery: true,
+    liveNotification: true,
   },
   theme: 'jandarma',
   haptics: true,
@@ -34,6 +38,7 @@ export function createDefaultData(): AppData {
     overrides: {},
     pattern: null,
     reminders: [],
+    duties: [],
     updatedAt: new Date().toISOString(),
   };
 }

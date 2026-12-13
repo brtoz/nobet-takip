@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Card } from '@/components/Card';
 import { CountdownCard } from '@/components/CountdownCard';
+import { DutySection } from '@/components/DutySection';
 import { PressableScale } from '@/components/PressableScale';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
@@ -30,7 +31,7 @@ export default function CountersScreen() {
     <Screen tab>
       <View>
         <Text style={[font.title, { color: c.text }]}>Sayaçlar</Text>
-        <Text style={[font.small, { color: c.textMuted }]}>Gerçek vardiya verilerinden saniyelik hesaplanır</Text>
+        <Text style={[font.small, { color: c.textMuted }]}>Vardiya ve görevlerinize saniyelik geri sayım</Text>
       </View>
 
       {current && (
@@ -56,6 +57,9 @@ export default function CountersScreen() {
         </Animated.View>
       )}
 
+      <DutySection now={now} />
+
+      <SectionHeader title="Vardiya Sayaçları" />
       {SHIFT_TYPES.map((t, i) => (
         <Animated.View key={t} entering={FadeInDown.delay(80 * (i + 1))}>
           {(() => {
@@ -74,10 +78,10 @@ export default function CountersScreen() {
         </Animated.View>
       ))}
 
-      <SectionHeader title="Sonraki Görevler" />
+      <SectionHeader title="Sonraki Vardiyalar" />
       <Card style={{ paddingVertical: spacing.sm }}>
         {upcoming.length === 0 && (
-          <Text style={[font.small, { color: c.textFaint, paddingVertical: spacing.md }]}>Planlanmış görev yok.</Text>
+          <Text style={[font.small, { color: c.textFaint, paddingVertical: spacing.md }]}>Planlanmış vardiya yok.</Text>
         )}
         {upcoming.map((o, i) => {
           const p = sc[o.type];

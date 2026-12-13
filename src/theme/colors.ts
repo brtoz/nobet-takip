@@ -1,4 +1,4 @@
-import type { ShiftType, ThemeName } from '@/types';
+import type { DutyKind, ShiftType, ThemeName } from '@/types';
 
 /** Uygulamanın temel renkleri; tüm tema renkleri buradan türetilir. */
 export const brand = {
@@ -134,7 +134,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
   jandarma: {
     ...base,
     name: 'jandarma',
-    label: 'Kurumsal Lacivert',
+    label: 'Lacivert',
     hint: 'Varsayılan koyu lacivert',
     background: brand.navyDeep,
     backgroundAlt: '#08084A',
@@ -200,3 +200,43 @@ export function shiftPaletteFor(theme: ThemeColors): Record<ShiftType, ShiftPale
   }
   return out;
 }
+
+export interface DutyPalette {
+  label: string;
+  short: string;
+  icon: 'flag' | 'car-sport' | 'stop-circle' | 'ellipsis-horizontal-circle';
+  main: string;
+  gradient: [string, string];
+}
+
+/** Mesajdan eklenen görev kategorilerinin renkleri */
+export const dutyColors: Record<DutyKind, DutyPalette> = {
+  NIZAMIYE: {
+    label: 'Nizamiye Nöbeti',
+    short: 'NİZAMİYE',
+    icon: 'flag',
+    main: '#E11D48',
+    gradient: ['#E11D48', '#881337'],
+  },
+  DEVRIYE: {
+    label: 'Önleyici Kolluk Devriyesi',
+    short: 'DEVRİYE',
+    icon: 'car-sport',
+    main: '#0EA5E9',
+    gradient: ['#0EA5E9', '#075985'],
+  },
+  YKN: {
+    label: 'Yol Kontrol Noktası (YKN)',
+    short: 'YKN',
+    icon: 'stop-circle',
+    main: '#F97316',
+    gradient: ['#F97316', '#9A3412'],
+  },
+  DIGER: {
+    label: 'Diğer Görev',
+    short: 'GÖREV',
+    icon: 'ellipsis-horizontal-circle',
+    main: '#64748B',
+    gradient: ['#64748B', '#334155'],
+  },
+};

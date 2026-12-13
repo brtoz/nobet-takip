@@ -54,6 +54,24 @@ export interface CustomReminder {
   enabled: boolean;
 }
 
+/** Mesajdan eklenen görev kategorileri */
+export type DutyKind = 'NIZAMIYE' | 'DEVRIYE' | 'YKN' | 'DIGER';
+
+export const DUTY_KINDS: readonly DutyKind[] = ['NIZAMIYE', 'DEVRIYE', 'YKN', 'DIGER'] as const;
+
+/**
+ * Görev mesajından çıkarılan görev. Gizlilik için yalnızca tür ve zaman saklanır;
+ * mesajdaki isim, birlik, telsiz kodu, plaka ve güzergah bilgileri kaydedilmez.
+ */
+export interface Duty {
+  id: string;
+  kind: DutyKind;
+  /** Yerel saat, ISO biçiminde ("2026-12-08T17:00") */
+  start: string;
+  end: string;
+  createdAt: string;
+}
+
 export interface NotificationSettings {
   enabled: boolean;
   nobetBefore: boolean;
@@ -62,12 +80,19 @@ export interface NotificationSettings {
   mesaiMinutes: number;
   istirahatStart: boolean;
   customReminders: boolean;
+  /** Mesajdan eklenen görevlerden önce hatırlat */
+  dutyBefore: boolean;
+  dutyMinutes: number;
+  /** Bildirimleri alarm saati moduyla tam zamanında teslim et (Android) */
+  exactDelivery: boolean;
+  /** Devam eden görev için canlı bildirim (Android 16+: Canlı Güncelleme) */
+  liveNotification: boolean;
 }
 
 export type ThemeName = 'jandarma' | 'gunduz' | 'gece' | 'amoled';
 
 export interface Settings {
-  /** Yalnızca karşılama mesajında görünen takma ad (gerçek kimlik/rütbe saklanmaz). */
+  /** Karşılama mesajında görünen ad */
   userName: string;
   shiftTimes: Record<ShiftType, ShiftTimes>;
   notifications: NotificationSettings;
@@ -88,6 +113,7 @@ export interface AppData {
   overrides: Record<DateKey, DayOverride>;
   pattern: RotationPattern | null;
   reminders: CustomReminder[];
+  duties: Duty[];
   /** Son değişiklik zamanı (ISO). Bulut senkronizasyonunda çakışma çözümü için. */
   updatedAt: string;
 }

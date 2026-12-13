@@ -1,5 +1,16 @@
-import type { AppData, CustomReminder, DayOverride, RotationPattern, Settings, ShiftType, ThemeName } from '@/types';
-import { SHIFT_TYPES } from '@/types';
+import {
+  DUTY_KINDS,
+  SHIFT_TYPES,
+  type AppData,
+  type CustomReminder,
+  type DayOverride,
+  type Duty,
+  type DutyKind,
+  type RotationPattern,
+  type Settings,
+  type ShiftType,
+  type ThemeName,
+} from '@/types';
 import { isValidDateKey, isValidTime } from './date';
 import { SCHEMA_VERSION, defaultSettings } from './defaults';
 
@@ -36,7 +47,7 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
   const n = isObj(s.notifications) ? s.notifications : {};
   const d = defaultSettings.notifications;
   return {
-    userName: str(s.userName, ''),
+    userName: str(s.userName, '', 30),
     shiftTimes,
     notifications: {
       enabled: bool(n.enabled, d.enabled),
@@ -46,6 +57,10 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
       mesaiMinutes: num(n.mesaiMinutes, d.mesaiMinutes, 0, 24 * 60),
       istirahatStart: bool(n.istirahatStart, d.istirahatStart),
       customReminders: bool(n.customReminders, d.customReminders),
+      dutyBefore: bool(n.dutyBefore, d.dutyBefore),
+      dutyMinutes: num(n.dutyMinutes, d.dutyMinutes, 0, 24 * 60),
+      exactDelivery: bool(n.exactDelivery, d.exactDelivery),
+      liveNotification: bool(n.liveNotification, d.liveNotification),
     },
     theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
     haptics: bool(s.haptics, defaultSettings.haptics),
@@ -92,6 +107,21 @@ function normalizePattern(v: unknown): RotationPattern | null {
   };
 }
 
+const LOCAL_DT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+function normalizeDuty(v: unknown): Duty | null {
+  if (!isObj(v) || !(DUTY_KINDS as readonly unknown[]).includes(v.kind)) return null;
+  if (typeof v.start !== 'string' || typeof v.end !== 'string') return null;
+  if (!LOCAL_DT.test(v.start) || !LOCAL_DT.test(v.end) || v.end <= v.start) return null;
+  return {
+    id: str(v.id, `d_${v.start}`),
+    kind: v.kind as DutyKind,
+    start: v.start,
+    end: v.end,
+    createdAt: str(v.createdAt, new Date().toISOString()),
+  };
+}
+
 function normalizeReminder(v: unknown): CustomReminder | null {
   if (!isObj(v) || typeof v.at !== 'string' || Number.isNaN(Date.parse(v.at))) return null;
   const title = str(v.title, '').trim();
@@ -132,6 +162,12 @@ export function normalizeAppData(raw: unknown): AppData {
   const reminders = Array.isArray(raw.reminders)
     ? raw.reminders.map(normalizeReminder).filter((r): r is CustomReminder => r !== null)
     : [];
+  const duties = Array.isArray(raw.duties)
+    ? raw.duties
+        .map(normalizeDuty)
+        .filter((d): d is Duty => d !== null)
+        .slice(-500)
+    : [];
   const pattern = normalizePattern(raw.pattern);
   const hasSchedule = pattern !== null || Object.keys(overrides).length > 0;
   return {
@@ -140,6 +176,7 @@ export function normalizeAppData(raw: unknown): AppData {
     overrides,
     pattern,
     reminders,
+    duties,
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
   };
 }

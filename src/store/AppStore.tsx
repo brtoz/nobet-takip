@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { AppData, CustomReminder, DateKey, RotationPattern, Settings, ShiftType, TimeString } from '@/types';
+import type { AppData, CustomReminder, DateKey, Duty, RotationPattern, Settings, ShiftType, TimeString } from '@/types';
 import { createDefaultData } from '@/lib/defaults';
 import { showAlert } from '@/lib/dialog';
 import { createId } from '@/lib/id';
@@ -23,6 +23,8 @@ type Action =
   | { type: 'updateSettings'; patch: Partial<Settings> }
   | { type: 'upsertReminder'; reminder: CustomReminder }
   | { type: 'deleteReminder'; id: string }
+  | { type: 'addDuties'; duties: Duty[] }
+  | { type: 'deleteDuty'; id: string }
   | { type: 'replace'; data: AppData };
 
 function touch(data: AppData): AppData {
@@ -83,6 +85,19 @@ function reducer(state: AppData, action: Action): AppData {
     }
     case 'deleteReminder':
       return touch({ ...state, reminders: state.reminders.filter((r) => r.id !== action.id) });
+    case 'addDuties': {
+      // Aynı tür ve saatteki görev tekrar eklenmez; 90 günden eski görevler temizlenir
+      const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 16);
+      const key = (d: Duty) => `${d.kind}|${d.start}|${d.end}`;
+      const seen = new Set(state.duties.map(key));
+      const fresh = action.duties.filter((d) => !seen.has(key(d)));
+      const duties = [...state.duties, ...fresh]
+        .filter((d) => d.end >= cutoff)
+        .sort((a, b) => a.start.localeCompare(b.start));
+      return touch({ ...state, duties });
+    }
+    case 'deleteDuty':
+      return touch({ ...state, duties: state.duties.filter((d) => d.id !== action.id) });
     default:
       return state;
   }
@@ -100,6 +115,8 @@ export interface AppStore {
   updateSettings: (patch: Partial<Settings>) => void;
   upsertReminder: (reminder: CustomReminder) => void;
   deleteReminder: (id: string) => void;
+  addDuties: (duties: Duty[]) => void;
+  deleteDuty: (id: string) => void;
   replaceData: (data: AppData) => void;
   resetData: () => Promise<void>;
   /** Bildirimleri hemen yeniden planlar; planlanan adedi döner. */
@@ -157,10 +174,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         data.overrides,
         data.pattern,
         data.reminders,
+        data.duties,
         data.settings.shiftTimes,
         data.settings.notifications,
       ]),
-    [data.overrides, data.pattern, data.reminders, data.settings.shiftTimes, data.settings.notifications],
+    [data.overrides, data.pattern, data.reminders, data.duties, data.settings.shiftTimes, data.settings.notifications],
   );
   useEffect(() => {
     if (!ready) return;
@@ -186,6 +204,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const updateSettings = useCallback((patch: Partial<Settings>) => dispatch({ type: 'updateSettings', patch }), []);
   const upsertReminder = useCallback((reminder: CustomReminder) => dispatch({ type: 'upsertReminder', reminder }), []);
   const deleteReminder = useCallback((id: string) => dispatch({ type: 'deleteReminder', id }), []);
+  const addDuties = useCallback((duties: Duty[]) => dispatch({ type: 'addDuties', duties }), []);
+  const deleteDuty = useCallback((id: string) => dispatch({ type: 'deleteDuty', id }), []);
   const replaceData = useCallback((next: AppData) => dispatch({ type: 'replace', data: touch(next) }), []);
   const resetData = useCallback(async () => {
     await clearData();
@@ -205,6 +225,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       upsertReminder,
       deleteReminder,
+      addDuties,
+      deleteDuty,
       replaceData,
       resetData,
       rescheduleNow,
@@ -220,6 +242,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       upsertReminder,
       deleteReminder,
+      addDuties,
+      deleteDuty,
       replaceData,
       resetData,
       rescheduleNow,
