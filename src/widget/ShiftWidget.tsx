@@ -1,6 +1,6 @@
 'use no memo';
 import React from 'react';
-import { FlexWidget, ImageWidget, TextWidget } from 'react-native-android-widget';
+import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import type { ShiftType } from '@/types';
 import { dutyColors, shiftColors } from '@/theme/colors';
 import type { WidgetModel } from './model';
@@ -37,7 +37,6 @@ export function ShiftWidget({ model }: { model: WidgetModel | null }) {
       }}
     >
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', flexGap: 6 }}>
-        <ImageWidget image={require('../../assets/widget-logo.png')} imageWidth={18} imageHeight={18} radius={5} />
         <TextWidget
           text={model ? model.dateLabel : 'Nöbet Takip'}
           style={{ fontSize: 13, color: TEXT, fontWeight: 'bold' }}
