@@ -1,22 +1,20 @@
 # 🛡️ Jandarma Nöbet Takip
 
-Nöbet, mesai ve istirahat günlerinizi planlayan, geri sayım ve hatırlatmalarla takip eden, **internetsiz çalışan** Android uygulaması.
+Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatırlatmalarla takip eden Android uygulaması. İnternet yalnızca isteğe bağlı hava durumu için kullanılır.
 
-React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications
+React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications · Expo Location
 
 ---
 
 ## Özellikler
 
-| Bölüm | İçerik |
-| --- | --- |
-| **Takvim** | Takma adla karşılama, günün tarihi, PRO alanı · Saniyelik güncellenen aktif durum kartı (şu anki görev, bitişe ve sıradaki göreve kalan süre, ilerleme) · Önümüzdeki 3 günün görevleri · Pazartesi başlangıçlı, renk kodlu aylık takvim (bugün ve seçili gün vurgulu) · Aylık istatistikler (nöbet/mesai/istirahat sayısı ve saati, geçen gün / ay toplamı) |
-| **Görevler** | Ekleme, düzenleme, silme · Başlangıç/bitiş saati seçimi · İstenen tarihe atama · Tekrar (her gün, gün aşırı, 3 günde bir, haftalık) · Gün detay ekranında hızlı atama |
-| **Tekrarlayan düzen** | 24/48, 24/24, N‑İ‑M‑M, 5+2 hazır düzenler veya 60 güne kadar özel döngü, 14 günlük önizleme. Elle girilen görevler düzenin önüne geçer. |
-| **Sayaçlar** | Sonraki nöbet / mesai / istirahate gün‑saat‑dakika‑saniye geri sayım, devam eden görevin bitimine kalan süre, sonraki 5 görev |
-| **Ayarlar** | Takma ad · Varsayılan vardiya saatleri · Bildirim ayarları · Tema (Lacivert, Gece Laciverti, AMOLED) · Dokunsal geri bildirim · Ekran görüntüsü engeli · JSON yedekleme / geri yükleme · Hakkında · Verileri sıfırlama |
-| **Bildirimler** | Nöbet öncesi, mesai öncesi (süre seçilebilir), istirahat başlangıcı, kullanıcı tanımlı özel hatırlatmalar, test bildirimi |
-| **İletişim** | 112 / 156 hızlı arama, güvenlik hatırlatmaları |
+- **Kolay kurulum:** İlk açılışta vardiya sisteminizi seçin, bugün hangi gününüz olduğunu ve tarihi girin; takvim kendiliğinden dolar. Sisteminizi bilmiyorsanız son günlerinizi işaretleyin, uygulama bulsun.
+- **Hazır sistemler:** Nöbet–İstirahat–Mesai, 24/48, 24/72, 12/36, 2 Gündüz 2 Gece 2 İstirahat ve daha fazlası; ya da kendi döngünüz.
+- **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu.
+- **Renkli aylık takvim:** Günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
+- **Hatırlatmalar:** Görev öncesi ve istirahat bildirimleri, kişisel hatırlatmalar.
+- **Temalar:** Kurumsal Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
+- **Gizlilik:** Veriler yalnızca cihazda; reklam yok, hesap yok, ekran görüntüsü engeli.
 
 ### Hesaplama kuralları
 
@@ -34,9 +32,10 @@ src/
 ├── app/                     # Expo Router ekranları (her dosya bir ekran)
 │   ├── _layout.tsx          # Kök: veri sağlayıcı, tema, splash, bildirim izni
 │   ├── (tabs)/              # Alt menü: Takvim, Sayaçlar, Ayarlar, İletişim
+│   ├── kurulum.tsx          # İlk açılış sihirbazı ve "Sistemimi bul"
 │   ├── vardiya.tsx          # Görev ekle / düzenle
 │   ├── gun/[date].tsx       # Gün detayı
-│   ├── duzen.tsx            # Tekrarlayan düzen
+│   ├── duzen.tsx            # Döngüyü elle düzenleme
 │   ├── saatler.tsx          # Varsayılan vardiya saatleri
 │   ├── bildirimler.tsx      # Bildirim ayarları ve özel hatırlatmalar
 │   └── hakkinda.tsx
@@ -45,6 +44,8 @@ src/
 ├── lib/                     # Saf iş mantığı (React'tan bağımsız, test edilebilir)
 │   ├── date.ts              # Tarih/saat yardımcıları
 │   ├── schedule.ts          # Vardiya çözümleme, aktif/sonraki görev, istatistik
+│   ├── systems.ts           # Hazır vardiya sistemleri ve sistem bulma
+│   ├── weather.ts           # Hava durumu (Open-Meteo, yuvarlanmış konum)
 │   ├── validate.ts          # Şema doğrulama ve sürüm geçişi
 │   ├── storage.ts           # AsyncStorage
 │   ├── backup.ts            # JSON yedek
@@ -110,11 +111,7 @@ APK, Expo'nun bulut derleme hizmeti EAS ile üretilir; bilgisayarınızda Androi
    npx eas-cli@latest login
    ```
 
-3. Projeyi Expo hesabınıza bağlayın (ilk seferde bir kez; `app.json` içine proje kimliği ekler, bu değişikliği commit edin):
-
-   ```bash
-   npx eas-cli@latest init
-   ```
+3. Proje Expo hesabına bağlıdır (`app.json` → `extra.eas.projectId`). Kendi hesabınızda derleyecekseniz bu kimliği `npx eas-cli@latest init` ile değiştirin.
 
 4. APK derleyin (`eas.json` → `preview` profili `apk` üretir):
 
@@ -151,9 +148,9 @@ cd android && ./gradlew assembleRelease
 1. APK dosyasını telefona indirin (EAS bağlantısı/QR kodu veya dosya aktarımı).
 2. Dosyaya dokunun. “Bilinmeyen kaynaklardan yükleme” izni istenirse, açan uygulama (Chrome, Dosyalar vb.) için **izin verin**.
 3. **Yükle**'ye dokunun ve uygulamayı açın.
-4. İlk açılışta **bildirim izni** verin (Android 13+). Hatırlatmaların zamanında gelmesi için *Ayarlar → Uygulamalar → Nöbet Takip → Pil* bölümünden pil kısıtlamasını kaldırmanız önerilir.
-5. Ayarlar sekmesinden bir takma ad girin (gerçek ad/rütbe girmeyin), *Tekrarlayan düzen* ile vardiya döngünüzü tanımlayın.
+4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; gerçek ad/rütbe girmeyin.
+5. Hatırlatmaların zamanında gelmesi için _Ayarlar → Uygulamalar → Nöbet Takip → Pil_ bölümünden pil kısıtlamasını kaldırmanız önerilir.
 
 ---
 
-> Bu uygulama kişisel görev planlama amaçlıdır; resmî bir kurum uygulaması değildir. Tüm veriler yalnızca cihazda saklanır.
+> Bu uygulama kişisel görev planlama amaçlıdır; resmî bir kurum uygulaması değildir. Görev verileri yalnızca cihazda saklanır.
