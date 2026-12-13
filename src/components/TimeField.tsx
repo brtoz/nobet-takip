@@ -1,14 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TimeString } from '@/types';
 import { formatTime, parseTime } from '@/lib/date';
 import { useTheme } from '@/hooks/useTheme';
 import { font, radius, spacing, fs } from '@/theme';
 import { Button } from './Button';
-import { PressableScale } from './PressableScale';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
@@ -22,18 +20,20 @@ interface Props {
   hint?: string;
 }
 
-/** Bağımlılıksız saat seçici: dokununca alttan açılan saat/dakika listesi. */
+/** Bağımlılıksız saat seçici: dokununca alttan açılan saat/dakika listesi (animasyonsuz, anında açılır). */
 export function TimeField({ label, value, onChange, accent, hint }: Props) {
   const c = useTheme();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PressableScale
-        scaleTo={0.97}
+      <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value}`}
-        style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}
+        style={({ pressed }) => [
+          styles.field,
+          { backgroundColor: pressed ? c.surfaceHigh : c.surface, borderColor: c.border },
+        ]}
       >
         <Text style={[font.caption, { color: c.textFaint, fontSize: fs(10) }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
         <View style={styles.valueRow}>
@@ -41,7 +41,7 @@ export function TimeField({ label, value, onChange, accent, hint }: Props) {
           <Text style={[styles.value, { color: c.text }]}>{value}</Text>
         </View>
         {hint ? <Text style={[font.small, { color: c.textFaint, fontSize: fs(11) }]}>{hint}</Text> : null}
-      </PressableScale>
+      </Pressable>
       {open && (
         <TimePickerModal
           title={label}
@@ -118,10 +118,9 @@ function TimePickerModal({
 
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Animated.View entering={FadeIn.duration(150)} style={styles.backdrop}>
+      <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Kapat" />
-        <Animated.View
-          entering={SlideInDown.springify().damping(20)}
+        <View
           style={[
             styles.sheet,
             { backgroundColor: c.backgroundAlt, borderColor: c.border, paddingBottom: insets.bottom + spacing.lg },
@@ -145,8 +144,8 @@ function TimePickerModal({
             <Button title="Vazgeç" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Tamam" icon="checkmark" onPress={() => onConfirm(formatTime(h, m))} style={{ flex: 1 }} />
           </View>
-        </Animated.View>
-      </Animated.View>
+        </View>
+      </View>
     </Modal>
   );
 }

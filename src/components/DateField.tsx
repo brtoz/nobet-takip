@@ -1,14 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { DateKey } from '@/types';
 import { MONTHS_TR, WEEKDAYS_SHORT_TR, addDays, formatLongDate, fromDateKey, monthGrid, toDateKey } from '@/lib/date';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { occurrenceFor } from '@/lib/schedule';
+import { useAppStore } from '@/store/AppStore';
 import { font, radius, spacing, fs } from '@/theme';
 import { IconButton } from './IconButton';
-import { PressableScale } from './PressableScale';
 
 interface Props {
   label: string;
@@ -28,9 +27,8 @@ export function DateField({ label, value, onChange, accent }: Props) {
       <Text style={[font.caption, { color: c.textFaint, fontSize: fs(10) }]}>{label.toLocaleUpperCase('tr-TR')}</Text>
       <View style={[styles.field, { backgroundColor: c.surface, borderColor: c.border }]}>
         <IconButton icon="chevron-back" label="Önceki gün" size={36} onPress={() => onChange(addDays(value, -1))} />
-        <PressableScale
-          scaleTo={0.97}
-          onPress={() => (Platform.OS === 'android' ? openAndroidPicker(value, onChange) : setOpen(true))}
+        <Pressable
+          onPress={() => setOpen(true)}
           style={styles.center}
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${formatLongDate(fromDateKey(value))}`}
@@ -44,7 +42,7 @@ export function DateField({ label, value, onChange, accent }: Props) {
           >
             {formatLongDate(fromDateKey(value))}
           </Text>
-        </PressableScale>
+        </Pressable>
         <IconButton icon="chevron-forward" label="Sonraki gün" size={36} onPress={() => onChange(addDays(value, 1))} />
       </View>
       {open && (
@@ -62,21 +60,16 @@ export function DateField({ label, value, onChange, accent }: Props) {
   );
 }
 
-/** Android'de sistemin kendi tarih seçicisi (akıcı ve tanıdık). */
-function openAndroidPicker(value: DateKey, onChange: (d: DateKey) => void) {
-  DateTimePickerAndroid.open({
-    value: fromDateKey(value),
-    mode: 'date',
-    firstDayOfWeek: 1, // Pazartesi
-    positiveButton: { label: 'Tamam' },
-    negativeButton: { label: 'İptal' },
-    onChange: (event, date) => {
-      if (event.type === 'set' && date) onChange(toDateKey(date));
-    },
-  });
-}
+const QUICK: { label: string; days: number }[] = [
+  { label: 'Bugün', days: 0 },
+  { label: 'Dün', days: -1 },
+  { label: '1 hafta önce', days: -7 },
+];
 
-/** iOS ve web için hafif açılır takvim. */
+/**
+ * Animasyonsuz, anında açılan takvim. Günlerin altında o günün vardiya rengi görünür
+ * (başlangıç tarihini seçerken yol gösterir). Seçim "Tamam" ile onaylanır.
+ */
 function DatePickerModal({
   value,
   accent,
@@ -89,85 +82,223 @@ function DatePickerModal({
   onPick: (d: DateKey) => void;
 }) {
   const c = useTheme();
+  const sc = useShiftColors();
+  const { data } = useAppStore();
   const init = fromDateKey(value);
+  const [sel, setSel] = useState<DateKey>(value);
   const [ym, setYm] = useState({ y: init.getFullYear(), m: init.getMonth() });
+  const [monthMode, setMonthMode] = useState(false);
   const today = toDateKey(new Date());
   const cells = monthGrid(ym.y, ym.m);
-  const shift = (delta: number) => {
-    const d = new Date(ym.y, ym.m + delta, 1);
+  const go = (y: number, m: number) => {
+    const d = new Date(y, m, 1);
     setYm({ y: d.getFullYear(), m: d.getMonth() });
   };
+  const jump = (key: DateKey) => {
+    const d = fromDateKey(key);
+    setSel(key);
+    setYm({ y: d.getFullYear(), m: d.getMonth() });
+  };
+  const selDate = fromDateKey(sel);
+
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Kapat" />
-        <Animated.View
-          entering={FadeInDown.duration(220)}
-          style={[styles.sheet, { backgroundColor: c.backgroundAlt, borderColor: c.border }]}
-        >
-          <View style={styles.head}>
-            <IconButton icon="chevron-back" label="Önceki ay" size={36} onPress={() => shift(-1)} />
-            <Text style={[font.heading, { color: c.text, flex: 1, textAlign: 'center' }]}>
-              {MONTHS_TR[ym.m]} {ym.y}
+        <View style={[styles.sheet, { backgroundColor: c.backgroundAlt, borderColor: c.border }]}>
+          <View style={[styles.summary, { backgroundColor: accent }]}>
+            <Text style={[font.small, { color: 'rgba(255,255,255,0.85)', fontWeight: '700' }]}>
+              {selDate.getFullYear()}
             </Text>
-            <IconButton icon="chevron-forward" label="Sonraki ay" size={36} onPress={() => shift(1)} />
+            <Text style={[styles.summaryText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {formatLongDate(selDate)}
+            </Text>
           </View>
-          <View style={styles.grid}>
-            {WEEKDAYS_SHORT_TR.map((d) => (
-              <Text
-                key={d}
-                style={[font.caption, styles.cellW, { color: c.textFaint, textAlign: 'center', fontSize: fs(10) }]}
-              >
-                {d}
+
+          <View style={styles.head}>
+            <NavButton
+              icon="chevron-back"
+              label="Önceki"
+              onPress={() => (monthMode ? go(ym.y - 1, ym.m) : go(ym.y, ym.m - 1))}
+            />
+            <Pressable
+              onPress={() => setMonthMode((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel="Ay ve yıl seç"
+              style={[styles.monthBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+            >
+              <Text style={[font.heading, { color: c.text }]} numberOfLines={1}>
+                {monthMode ? ym.y : `${MONTHS_TR[ym.m]} ${ym.y}`}
               </Text>
-            ))}
-            {cells.map(({ key, inMonth }) => {
-              const sel = key === value;
-              const isToday = key === today;
-              return (
-                <View key={key} style={[styles.cellW, { padding: 2 }]}>
-                  <Pressable
-                    onPress={() => onPick(key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={formatLongDate(fromDateKey(key))}
-                    style={[
-                      styles.cell,
-                      sel && { backgroundColor: accent },
-                      !sel && isToday && { borderWidth: 1.5, borderColor: c.gold },
-                      { opacity: inMonth ? 1 : 0.3 },
-                    ]}
-                  >
-                    <Text style={[font.body, { color: sel ? '#fff' : c.text, fontWeight: '700' }]}>
-                      {Number(key.slice(8))}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            })}
+              <Ionicons name={monthMode ? 'chevron-up' : 'chevron-down'} size={16} color={c.textMuted} />
+            </Pressable>
+            <NavButton
+              icon="chevron-forward"
+              label="Sonraki"
+              onPress={() => (monthMode ? go(ym.y + 1, ym.m) : go(ym.y, ym.m + 1))}
+            />
           </View>
-          <PressableScale onPress={() => onPick(today)} style={[styles.todayBtn, { borderColor: c.border }]}>
-            <Text style={[font.small, { color: accent, fontWeight: '700' }]}>Bugün</Text>
-          </PressableScale>
-        </Animated.View>
+
+          {monthMode ? (
+            <View style={styles.monthGrid}>
+              {MONTHS_TR.map((name, i) => {
+                const on = i === ym.m;
+                return (
+                  <View key={name} style={styles.monthCellW}>
+                    <Pressable
+                      onPress={() => {
+                        go(ym.y, i);
+                        setMonthMode(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name} ${ym.y}`}
+                      style={[
+                        styles.monthCell,
+                        { borderColor: on ? accent : c.border },
+                        on && { backgroundColor: accent },
+                      ]}
+                    >
+                      <Text style={[font.small, { color: on ? '#fff' : c.text, fontWeight: '700' }]} numberOfLines={1}>
+                        {name.slice(0, 3)}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          ) : (
+            <View style={styles.grid}>
+              {WEEKDAYS_SHORT_TR.map((d) => (
+                <Text
+                  key={d}
+                  style={[font.caption, styles.cellW, { color: c.textFaint, textAlign: 'center', fontSize: fs(10) }]}
+                >
+                  {d}
+                </Text>
+              ))}
+              {cells.map(({ key, inMonth }) => {
+                const on = key === sel;
+                const isToday = key === today;
+                const o = occurrenceFor(data, key);
+                return (
+                  <View key={key} style={[styles.cellW, { padding: 2 }]}>
+                    <Pressable
+                      onPress={() => setSel(key)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={formatLongDate(fromDateKey(key))}
+                      style={[
+                        styles.cell,
+                        on && { backgroundColor: accent },
+                        !on && isToday && { borderWidth: 1.5, borderColor: c.gold },
+                        { opacity: inMonth ? 1 : 0.35 },
+                      ]}
+                    >
+                      <Text style={[font.body, { color: on ? '#fff' : c.text, fontWeight: '700' }]}>
+                        {Number(key.slice(8))}
+                      </Text>
+                      <View style={[styles.dot, { backgroundColor: o ? sc[o.type].main : 'transparent' }]} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          <View style={styles.quick}>
+            {QUICK.map((q) => (
+              <Pressable
+                key={q.label}
+                onPress={() => jump(addDays(today, q.days))}
+                accessibilityRole="button"
+                style={[styles.quickBtn, { borderColor: c.border }]}
+              >
+                <Text style={[font.small, { color: accent, fontWeight: '700' }]} numberOfLines={1}>
+                  {q.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={styles.actions}>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              style={[styles.actionBtn, { backgroundColor: c.surface }]}
+            >
+              <Text style={[font.body, { color: c.textMuted, fontWeight: '700' }]}>İptal</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => onPick(sel)}
+              accessibilityRole="button"
+              style={[styles.actionBtn, { backgroundColor: accent }]}
+            >
+              <Text style={[font.body, { color: '#fff', fontWeight: '800' }]}>Tamam</Text>
+            </Pressable>
+          </View>
+        </View>
       </View>
     </Modal>
+  );
+}
+
+function NavButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'chevron-back' | 'chevron-forward';
+  label: string;
+  onPress: () => void;
+}) {
+  const c = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={[styles.navBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+    >
+      <Ionicons name={icon} size={20} color={c.text} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.md, padding: 6, gap: 6 },
   center: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: spacing.lg },
-  sheet: { borderRadius: radius.xl, borderWidth: 1, padding: spacing.lg, gap: spacing.md },
-  head: { flexDirection: 'row', alignItems: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: spacing.md },
+  sheet: { borderRadius: radius.xl, borderWidth: 1, padding: spacing.md, gap: spacing.md, overflow: 'hidden' },
+  summary: { borderRadius: radius.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 2 },
+  summaryText: { color: '#fff', fontSize: fs(22), fontWeight: '800' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  navBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  monthBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cellW: { width: `${100 / 7}%` },
-  cell: { aspectRatio: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  todayBtn: {
-    alignSelf: 'center',
-    paddingHorizontal: 16,
+  cell: { aspectRatio: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dot: { width: 14, height: 3, borderRadius: 2 },
+  monthGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  monthCellW: { width: '33.33%', padding: 4 },
+  monthCell: { height: 44, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  quick: { flexDirection: 'row', gap: spacing.sm },
+  quickBtn: {
+    flex: 1,
     paddingVertical: 8,
     borderRadius: radius.pill,
     borderWidth: 1,
+    alignItems: 'center',
   },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  actionBtn: { flex: 1, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
 });
