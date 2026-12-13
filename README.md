@@ -10,13 +10,41 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 
 | Bölüm | İçerik |
 | --- | --- |
-| **Takvim** | Kişisel karşılama, günün tarihi, PRO alanı, paylaşım · Saniyelik güncellenen aktif durum kartı (şu anki görev, bitişe ve sıradaki göreve kalan süre, ilerleme) · Önümüzdeki 3 günün görevleri · Pazartesi başlangıçlı, renk kodlu aylık takvim (bugün ve seçili gün vurgulu) · Aylık istatistikler (nöbet/mesai/istirahat sayısı ve saati, geçen gün / ay toplamı) |
-| **Görevler** | Ekleme, düzenleme, silme · Başlangıç/bitiş saati seçimi · İstenen tarihe atama · Tekrar (her gün, gün aşırı, 3 günde bir, haftalık) · Not · Gün detay ekranında hızlı atama |
+| **Takvim** | Takma adla karşılama, günün tarihi, PRO alanı · Saniyelik güncellenen aktif durum kartı (şu anki görev, bitişe ve sıradaki göreve kalan süre, ilerleme) · Önümüzdeki 3 günün görevleri · Pazartesi başlangıçlı, renk kodlu aylık takvim (bugün ve seçili gün vurgulu) · Aylık istatistikler (nöbet/mesai/istirahat sayısı ve saati, geçen gün / ay toplamı) |
+| **Görevler** | Ekleme, düzenleme, silme · Başlangıç/bitiş saati seçimi · İstenen tarihe atama · Tekrar (her gün, gün aşırı, 3 günde bir, haftalık) · Gün detay ekranında hızlı atama |
 | **Tekrarlayan düzen** | 24/48, 24/24, N‑İ‑M‑M, 5+2 hazır düzenler veya 60 güne kadar özel döngü, 14 günlük önizleme. Elle girilen görevler düzenin önüne geçer. |
 | **Sayaçlar** | Sonraki nöbet / mesai / istirahate gün‑saat‑dakika‑saniye geri sayım, devam eden görevin bitimine kalan süre, sonraki 5 görev |
-| **Ayarlar** | Rütbe ve ad · Varsayılan vardiya saatleri · Bildirim ayarları · Tema (Gece Laciverti, Derin Mavi, AMOLED) · Dokunsal geri bildirim · JSON yedekleme / geri yükleme · Hakkında · Verileri sıfırlama |
+| **Ayarlar** | Takma ad · Varsayılan vardiya saatleri · Bildirim ayarları · Tema (Jandarma Kurumsal, Gece Laciverti, AMOLED) · Dokunsal geri bildirim · Ekran görüntüsü engeli · JSON yedekleme / geri yükleme · Hakkında · Verileri sıfırlama |
 | **Bildirimler** | Nöbet öncesi, mesai öncesi (süre seçilebilir), istirahat başlangıcı, kullanıcı tanımlı özel hatırlatmalar, test bildirimi |
-| **İletişim** | 112 / 156 hızlı arama, kişisel birlik rehberi (ara / SMS), geri bildirim bağlantısı |
+| **İletişim** | 112 / 156 hızlı arama, İKK güvenlik hatırlatmaları |
+
+### Kurumsal renkler
+
+Arka plan ve vurgu renkleri Jandarma Kurumsal Kimlik Kılavuzu'ndaki renklerden türetilir (`src/theme/colors.ts` → `brand`):
+
+| Renk | CMYK | RGB | HEX |
+| --- | --- | --- | --- |
+| Kırmızı | 0 / 100 / 100 / 0 | 255 / 0 / 0 | `#FF0000` |
+| Lacivert | 100 / 98 / 10 / 11 | 0 / 0 / 140 | `#00008C` |
+
+Uygulama resmî amblem veya logo kullanmaz; kişisel planlama aracıdır.
+
+### 🔒 İstihbarata Karşı Koyma (İKK) önlemleri
+
+| Risk | Önlem |
+| --- | --- |
+| Görev programının üçüncü kişilere sızması | Program paylaşma butonu kaldırıldı. Uygulama internete veri göndermez. |
+| Personelin kimliğinin belirlenmesi | Rütbe alanı kaldırıldı; yalnızca karşılama için **takma ad** tutulur. |
+| Görev yeri / devriye bilgisinin kaydedilmesi | Serbest metin **not alanı kaldırıldı**. |
+| Komuta ve personel iletişim bilgilerinin toplanması | **Kişi rehberi kaldırıldı**; yalnızca 112 / 156 kısayolları var. |
+| Herkese açık platformlara bilgi yazılması | GitHub geri bildirim bağlantısı kaldırıldı. |
+| Kilit ekranından bilgi okunması | Bildirim kanalı `PRIVATE`: kilit ekranında içerik gizlenir. |
+| Ekran görüntüsü / son uygulamalar önizlemesi | `FLAG_SECURE` ile engellenir (Ayarlar → Güvenlik, varsayılan açık). |
+| Verinin bulut yedeğine (Google Drive) kopyalanması | Android `allowBackup="false"`. |
+| Yedek dosyasının yayılması | Dışa aktarmadan önce uyarı gösterilir (şifresiz olduğu, mesajlaşma uygulamalarıyla gönderilmemesi gerektiği). |
+| Eski sürümden kalan hassas veriler | Veri okunurken eski `rank`, `note` ve `contacts` alanları otomatik silinir (birim testiyle doğrulanır). |
+
+> Depo herkese açıksa yalnızca kaynak kod paylaşılır; kişisel veri, anahtar veya derleme çıktısı depoya girmez (`.gitignore`). Kurumsal kullanım öncesinde birliğinizin İKK/bilgi güvenliği birimine danışın.
 
 ### Hesaplama kuralları
 
@@ -152,7 +180,7 @@ cd android && ./gradlew assembleRelease
 2. Dosyaya dokunun. “Bilinmeyen kaynaklardan yükleme” izni istenirse, açan uygulama (Chrome, Dosyalar vb.) için **izin verin**.
 3. **Yükle**'ye dokunun ve uygulamayı açın.
 4. İlk açılışta **bildirim izni** verin (Android 13+). Hatırlatmaların zamanında gelmesi için *Ayarlar → Uygulamalar → Nöbet Takip → Pil* bölümünden pil kısıtlamasını kaldırmanız önerilir.
-5. Ayarlar sekmesinden rütbe ve adınızı girin, *Tekrarlayan düzen* ile vardiya döngünüzü tanımlayın.
+5. Ayarlar sekmesinden bir takma ad girin (gerçek ad/rütbe girmeyin), *Tekrarlayan düzen* ile vardiya döngünüzü tanımlayın.
 
 ---
 
