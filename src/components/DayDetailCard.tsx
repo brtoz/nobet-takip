@@ -52,12 +52,6 @@ export function DayDetailCard({ date, occurrence: o, onEdit, onDelete, compact }
             <InfoCell icon="time-outline" label="Süre" value={formatDurationHuman(minutes)} color={p.light} />
           </View>
         )}
-        {o?.note ? (
-          <View style={styles.noteRow}>
-            <Ionicons name="document-text-outline" size={16} color={c.textMuted} />
-            <Text style={[font.small, { color: c.text, flex: 1 }]}>{o.note}</Text>
-          </View>
-        ) : null}
         {o && !compact && (
           <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
             {o.source === 'pattern' ? 'Tekrarlayan düzenden oluşturuldu' : 'Elle eklendi'}

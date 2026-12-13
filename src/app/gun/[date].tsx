@@ -31,7 +31,7 @@ export default function DayScreen() {
 
   const quickAssign = (t: ShiftType) => {
     const times = data.settings.shiftTimes[t];
-    setShift(date, { type: t, start: times.start, end: times.end, note: occ?.note });
+    setShift(date, { type: t, start: times.start, end: times.end });
     success();
   };
 

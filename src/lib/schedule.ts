@@ -16,7 +16,7 @@ export function buildOccurrence(
   startTime: TimeString,
   endTime: TimeString,
   source: ShiftOccurrence['source'],
-  extra?: { note?: string; entryId?: string },
+  extra?: { entryId?: string },
 ): ShiftOccurrence {
   const start = atTime(date, startTime);
   const s = parseTime(startTime);
@@ -46,7 +46,7 @@ export function occurrenceFor(data: ScheduleSource, date: DateKey): ShiftOccurre
   const ov = data.overrides[date];
   if (ov?.kind === 'shift') {
     const e = ov.entry;
-    return buildOccurrence(date, e.type, e.start, e.end, 'manual', { note: e.note, entryId: e.id });
+    return buildOccurrence(date, e.type, e.start, e.end, 'manual', { entryId: e.id });
   }
   if (ov?.kind === 'cleared') return null;
   const type = patternTypeFor(data.pattern, date);

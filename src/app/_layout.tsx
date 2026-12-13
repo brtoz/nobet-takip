@@ -1,7 +1,9 @@
 import { DarkTheme, SplashScreen, ThemeProvider } from 'expo-router';
 import { Stack } from 'expo-router/stack';
+import * as ScreenCapture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo } from 'react';
+import { Platform } from 'react-native';
 import {
   configureNotificationHandler,
   ensureChannel,
@@ -10,6 +12,7 @@ import {
 } from '@/lib/notifications';
 import { AppStoreProvider, useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/hooks/useTheme';
+import { brand } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined); // splash zaten gizlenmişse önemsiz
 configureNotificationHandler();
@@ -30,10 +33,20 @@ function RootNavigator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
+  // İKK: Ekran görüntüsü/kaydı ve son uygulamalar önizlemesi engeli (Android FLAG_SECURE)
+  const protect = data.settings.screenProtection;
+  useEffect(() => {
+    if (!ready || Platform.OS === 'web') return;
+    const task = protect
+      ? ScreenCapture.preventScreenCaptureAsync('nobet-takip')
+      : ScreenCapture.allowScreenCaptureAsync('nobet-takip');
+    task.catch((e) => console.error('[NöbetTakip] Ekran görüntüsü koruması ayarlanamadı:', e));
+  }, [protect, ready]);
+
   const navTheme = useMemo(
     () => ({
       ...DarkTheme,
-      colors: { ...DarkTheme.colors, background: c.background, card: c.background, primary: '#E5484D' },
+      colors: { ...DarkTheme.colors, background: c.background, card: c.background, primary: brand.red },
     }),
     [c.background],
   );

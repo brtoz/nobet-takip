@@ -4,7 +4,6 @@ export const SCHEMA_VERSION = 1;
 
 export const defaultSettings: Settings = {
   userName: '',
-  rank: '',
   shiftTimes: {
     NOBET: { start: '08:00', end: '08:00' },
     MESAI: { start: '08:00', end: '17:00' },
@@ -19,8 +18,9 @@ export const defaultSettings: Settings = {
     istirahatStart: true,
     customReminders: true,
   },
-  theme: 'gece',
+  theme: 'jandarma',
   haptics: true,
+  screenProtection: true,
 };
 
 export function createDefaultData(): AppData {
@@ -30,7 +30,6 @@ export function createDefaultData(): AppData {
     overrides: {},
     pattern: null,
     reminders: [],
-    contacts: [],
     updatedAt: new Date().toISOString(),
   };
 }

@@ -1,14 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type {
-  AppData,
-  Contact,
-  CustomReminder,
-  DateKey,
-  RotationPattern,
-  Settings,
-  ShiftType,
-  TimeString,
-} from '@/types';
+import type { AppData, CustomReminder, DateKey, RotationPattern, Settings, ShiftType, TimeString } from '@/types';
 import { createDefaultData } from '@/lib/defaults';
 import { showAlert } from '@/lib/dialog';
 import { createId } from '@/lib/id';
@@ -20,7 +11,6 @@ export interface ShiftInput {
   type: ShiftType;
   start: TimeString;
   end: TimeString;
-  note?: string;
 }
 
 type Action =
@@ -32,8 +22,6 @@ type Action =
   | { type: 'updateSettings'; patch: Partial<Settings> }
   | { type: 'upsertReminder'; reminder: CustomReminder }
   | { type: 'deleteReminder'; id: string }
-  | { type: 'upsertContact'; contact: Contact }
-  | { type: 'deleteContact'; id: string }
   | { type: 'replace'; data: AppData };
 
 function touch(data: AppData): AppData {
@@ -54,7 +42,6 @@ function applyShift(overrides: AppData['overrides'], date: DateKey, input: Shift
         type: input.type,
         start: input.start,
         end: input.end,
-        note: input.note?.trim() ? input.note.trim().slice(0, 200) : undefined,
         createdAt: prevEntry?.createdAt ?? now,
         updatedAt: now,
       },
@@ -95,14 +82,6 @@ function reducer(state: AppData, action: Action): AppData {
     }
     case 'deleteReminder':
       return touch({ ...state, reminders: state.reminders.filter((r) => r.id !== action.id) });
-    case 'upsertContact': {
-      const idx = state.contacts.findIndex((x) => x.id === action.contact.id);
-      const contacts =
-        idx >= 0 ? state.contacts.map((x, i) => (i === idx ? action.contact : x)) : [...state.contacts, action.contact];
-      return touch({ ...state, contacts });
-    }
-    case 'deleteContact':
-      return touch({ ...state, contacts: state.contacts.filter((x) => x.id !== action.id) });
     default:
       return state;
   }
@@ -120,8 +99,6 @@ export interface AppStore {
   updateSettings: (patch: Partial<Settings>) => void;
   upsertReminder: (reminder: CustomReminder) => void;
   deleteReminder: (id: string) => void;
-  upsertContact: (contact: Contact) => void;
-  deleteContact: (id: string) => void;
   replaceData: (data: AppData) => void;
   resetData: () => Promise<void>;
   /** Bildirimleri hemen yeniden planlar; planlanan adedi döner. */
@@ -206,8 +183,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const updateSettings = useCallback((patch: Partial<Settings>) => dispatch({ type: 'updateSettings', patch }), []);
   const upsertReminder = useCallback((reminder: CustomReminder) => dispatch({ type: 'upsertReminder', reminder }), []);
   const deleteReminder = useCallback((id: string) => dispatch({ type: 'deleteReminder', id }), []);
-  const upsertContact = useCallback((contact: Contact) => dispatch({ type: 'upsertContact', contact }), []);
-  const deleteContact = useCallback((id: string) => dispatch({ type: 'deleteContact', id }), []);
   const replaceData = useCallback((next: AppData) => dispatch({ type: 'replace', data: touch(next) }), []);
   const resetData = useCallback(async () => {
     await clearData();
@@ -227,8 +202,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       upsertReminder,
       deleteReminder,
-      upsertContact,
-      deleteContact,
       replaceData,
       resetData,
       rescheduleNow,
@@ -244,8 +217,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       upsertReminder,
       deleteReminder,
-      upsertContact,
-      deleteContact,
       replaceData,
       resetData,
       rescheduleNow,

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ChipSelect } from '@/components/ChipSelect';
 import { NavRow, SettingGroup, SwitchRow } from '@/components/SettingRow';
@@ -20,7 +20,16 @@ export default function SettingsScreen() {
   const s = data.settings;
   const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
 
-  const backup = async () => {
+  const backup = () =>
+    confirmAction({
+      title: 'Yedek dosyası',
+      message:
+        'Yedek dosyası görev programınızı şifrelenmemiş olarak içerir. Dosyayı yalnızca kendi cihazınızda veya kişisel depolama alanınızda saklayın; mesajlaşma uygulamaları, e-posta veya bulut paylaşım bağlantılarıyla göndermeyin.',
+      confirmText: 'Anladım, devam et',
+      onConfirm: () => void runBackup(),
+    });
+
+  const runBackup = async () => {
     setBusy('backup');
     try {
       await exportBackup(data);
@@ -77,7 +86,7 @@ export default function SettingsScreen() {
         <Text style={[font.small, { color: c.textMuted }]}>Uygulamayı kendinize göre özelleştirin</Text>
       </View>
 
-      <ProfileCard rank={s.rank} name={s.userName} onSave={updateSettings} />
+      <ProfileCard name={s.userName} onSave={updateSettings} />
 
       <SettingGroup title="Vardiya">
         <NavRow
@@ -139,6 +148,18 @@ export default function SettingsScreen() {
         />
       </SettingGroup>
 
+      <SettingGroup title="Güvenlik">
+        <SwitchRow
+          icon="eye-off-outline"
+          iconColor="#22C55E"
+          title="Ekran görüntüsü engeli"
+          subtitle="Ekran görüntüsü, ekran kaydı ve son uygulamalar önizlemesini engeller"
+          value={s.screenProtection}
+          onValueChange={(v) => updateSettings({ screenProtection: v })}
+          last
+        />
+      </SettingGroup>
+
       <SettingGroup title="Veri">
         <NavRow
           icon="cloud-upload-outline"
@@ -176,57 +197,33 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', gap: spacing.sm } });
-
-function ProfileCard({
-  rank: initialRank,
-  name: initialName,
-  onSave,
-}: {
-  rank: string;
-  name: string;
-  onSave: (p: { rank?: string; userName?: string }) => void;
-}) {
+function ProfileCard({ name: initialName, onSave }: { name: string; onSave: (p: { userName: string }) => void }) {
   const c = useTheme();
-  const [rank, setRank] = useState(initialRank);
   const [name, setName] = useState(initialName);
-  // Sıfırlama/geri yükleme gibi dış değişiklikleri yalnızca değişen alana yansıt
-  const [prev, setPrev] = useState({ rank: initialRank, name: initialName });
-  if (prev.rank !== initialRank || prev.name !== initialName) {
-    if (prev.rank !== initialRank) setRank(initialRank);
-    if (prev.name !== initialName) setName(initialName);
-    setPrev({ rank: initialRank, name: initialName });
+  // Sıfırlama/geri yükleme gibi dış değişiklikleri alana yansıt
+  const [prev, setPrev] = useState(initialName);
+  if (prev !== initialName) {
+    setPrev(initialName);
+    setName(initialName);
   }
-  const saveRank = () => rank.trim() !== initialRank && onSave({ rank: rank.trim() });
-  const saveName = () => name.trim() !== initialName && onSave({ userName: name.trim() });
+  const save = () => name.trim() !== initialName && onSave({ userName: name.trim() });
   return (
     <Card style={{ gap: spacing.md }}>
       <Text style={[font.heading, { color: c.text }]}>Profil</Text>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label="Rütbe"
-            value={rank}
-            onChangeText={setRank}
-            onEndEditing={saveRank}
-            onBlur={saveRank}
-            placeholder="Ör. J.Uzm.Çvş."
-            maxLength={30}
-          />
-        </View>
-        <View style={{ flex: 1.6 }}>
-          <TextField
-            label="Ad Soyad"
-            value={name}
-            onChangeText={setName}
-            onEndEditing={saveName}
-            onBlur={saveName}
-            placeholder="Adınız"
-            maxLength={40}
-            autoCapitalize="words"
-          />
-        </View>
-      </View>
+      <TextField
+        label="Görünen ad (takma ad)"
+        value={name}
+        onChangeText={setName}
+        onEndEditing={save}
+        onBlur={save}
+        placeholder="Ör. Kartal"
+        maxLength={20}
+        autoCapitalize="words"
+      />
+      <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
+        Güvenliğiniz için gerçek adınızı, rütbenizi veya birlik bilginizi yazmayın. Bu ad yalnızca karşılama mesajında
+        görünür.
+      </Text>
     </Card>
   );
 }

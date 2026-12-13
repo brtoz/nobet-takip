@@ -10,7 +10,6 @@ import { ChipSelect } from '@/components/ChipSelect';
 import { DateField } from '@/components/DateField';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
 import { TimeField } from '@/components/TimeField';
 import { TypeSelector } from '@/components/TypeSelector';
 import { formatDurationHuman, formatShortDate, isValidDateKey, toDateKey } from '@/lib/date';
@@ -37,7 +36,6 @@ export default function ShiftEditorScreen() {
   const [end, setEnd] = useState<TimeString>(
     existing?.endTime ?? data.settings.shiftTimes[existing?.type ?? 'NOBET'].end,
   );
-  const [note, setNote] = useState(existing?.note ?? '');
   const [repeat, setRepeat] = useState<RepeatMode>('none');
   const [count, setCount] = useState(7);
 
@@ -56,7 +54,7 @@ export default function ShiftEditorScreen() {
   const conflicts = dates.filter((d) => d !== initialDate && data.overrides[d]?.kind === 'shift').length;
 
   const save = () => {
-    const input = { type, start, end, note };
+    const input = { type, start, end };
     const commit = () => {
       if (dates.length === 1) setShift(date, input);
       else setShiftRange(dates, input);
@@ -151,17 +149,6 @@ export default function ShiftEditorScreen() {
             </Text>
           </>
         )}
-      </Animated.View>
-
-      <Animated.View entering={FadeInDown.delay(250)}>
-        <TextField
-          label="Not (isteğe bağlı)"
-          value={note}
-          onChangeText={setNote}
-          placeholder="Ör. Karakol nöbeti, devriye…"
-          maxLength={200}
-          multiline
-        />
       </Animated.View>
 
       <View style={{ gap: spacing.sm }}>

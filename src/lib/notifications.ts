@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
+import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { AppData, ShiftOccurrence } from '@/types';
 import { shiftColors } from '@/theme/colors';
@@ -31,7 +31,9 @@ export async function ensureChannel(): Promise<void> {
     name: 'Vardiya hatırlatmaları',
     importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 200, 250],
-    lightColor: '#E5484D',
+    lightColor: '#FF0000',
+    // İKK: Kilit ekranında yalnızca "içerik gizlendi" görünür, görev türü/saatleri görünmez
+    lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
   });
 }
 

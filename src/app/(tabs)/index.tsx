@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DateKey } from '@/types';
 import { DayDetailCard } from '@/components/DayDetailCard';
@@ -14,14 +14,14 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { StatsGrid } from '@/components/StatsGrid';
 import { StatusCard } from '@/components/StatusCard';
 import { UpcomingList } from '@/components/UpcomingList';
-import { addDays, formatClock, formatDayLabel, formatShortDate, MONTHS_TR, toDateKey } from '@/lib/date';
+import { addDays, formatShortDate, MONTHS_TR, toDateKey } from '@/lib/date';
 import { monthStats, occurrenceFor } from '@/lib/schedule';
-import { confirmAction, showAlert } from '@/lib/dialog';
+import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shadow, shiftColors } from '@/theme';
+import { brand, font, radius, shadow } from '@/theme';
 
 export default function CalendarScreen() {
   // Takvim ve selamlama için dakikalık güncelleme yeterli; saniyelik sayaç StatusCard içinde
@@ -78,27 +78,10 @@ export default function CalendarScreen() {
       onConfirm: () => deleteShift(date),
     });
 
-  const share = async () => {
-    const lines: string[] = ['🛡️ Nöbet Takip – Görev Programım', ''];
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(todayKey, i);
-      const o = occurrenceFor(data, d);
-      const label = `${formatDayLabel(d, todayKey)} (${formatShortDate(d)})`;
-      lines.push(
-        o ? `• ${label}: ${shiftColors[o.type].label} ${formatClock(o.start)}–${formatClock(o.end)}` : `• ${label}: —`,
-      );
-    }
-    try {
-      await Share.share({ message: lines.join('\n') });
-    } catch (e) {
-      showAlert('Paylaşılamadı', e instanceof Error ? e.message : String(e));
-    }
-  };
-
   return (
     <View style={{ flex: 1 }}>
       <Screen tab>
-        <HomeHeader now={now} name={data.settings.userName} rank={data.settings.rank} onShare={share} />
+        <HomeHeader now={now} name={data.settings.userName} />
         <StatusCard onPressNext={(o) => openDay(o.date)} />
 
         <SectionHeader
@@ -154,7 +137,7 @@ export default function CalendarScreen() {
         accessibilityLabel="Yeni görev ekle"
         style={[styles.fab, shadow.card, { bottom: TAB_BAR_SPACE + Math.max(insets.bottom, 10) - 20 }]}
       >
-        <LinearGradient colors={['#FF6B70', '#C3242D']} style={styles.fabInner}>
+        <LinearGradient colors={[brand.red, brand.redDark]} style={styles.fabInner}>
           <Ionicons name="add" size={30} color="#fff" />
         </LinearGradient>
       </PressableScale>

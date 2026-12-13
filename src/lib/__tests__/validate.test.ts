@@ -32,13 +32,32 @@ describe('veri doğrulama', () => {
     };
     const d = normalizeAppData(raw);
     expect(d.settings.userName).toBe('Ali');
-    expect(d.settings.theme).toBe('gece');
+    expect(d.settings.theme).toBe('jandarma');
     expect(d.settings.shiftTimes.NOBET).toEqual({ start: '08:00', end: '08:00' });
     expect(d.settings.shiftTimes.MESAI).toEqual({ start: '09:00', end: '18:00' });
     expect(Object.keys(d.overrides).sort()).toEqual(['2026-12-01', '2026-12-03']);
     expect(d.pattern?.sequence).toEqual(['NOBET', 'MESAI']);
     expect(d.reminders).toHaveLength(1);
-    expect(d.contacts).toHaveLength(1);
+  });
+
+  test('İKK: eski sürümlerden kalan rütbe, not ve kişi rehberi atılır', () => {
+    const d = normalizeAppData({
+      schemaVersion: 1,
+      settings: { userName: 'Kartal', rank: 'Üsteğmen' },
+      overrides: {
+        '2026-12-01': {
+          kind: 'shift',
+          entry: { id: 'a', type: 'NOBET', start: '08:00', end: '08:00', note: 'X karakolu, kuzey devriye' },
+        },
+      },
+      contacts: [{ id: 'c', name: 'Komutan', role: 'Bölük Komutanı', phone: '0555 111 22 33' }],
+    }) as unknown as Record<string, unknown>;
+    const json = JSON.stringify(d);
+    expect(json).not.toContain('Üsteğmen');
+    expect(json).not.toContain('karakolu');
+    expect(json).not.toContain('0555');
+    expect('contacts' in d).toBe(false);
+    expect((d.settings as Record<string, unknown>).screenProtection).toBe(true);
   });
 
   test('geçersiz/yeni sürüm veri hata verir', () => {

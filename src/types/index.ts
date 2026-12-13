@@ -23,7 +23,6 @@ export interface ShiftEntry {
   type: ShiftType;
   start: TimeString;
   end: TimeString;
-  note?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -53,13 +52,6 @@ export interface CustomReminder {
   enabled: boolean;
 }
 
-export interface Contact {
-  id: string;
-  name: string;
-  role: string;
-  phone: string;
-}
-
 export interface NotificationSettings {
   enabled: boolean;
   nobetBefore: boolean;
@@ -70,15 +62,17 @@ export interface NotificationSettings {
   customReminders: boolean;
 }
 
-export type ThemeName = 'gece' | 'amoled' | 'derin';
+export type ThemeName = 'jandarma' | 'gece' | 'amoled';
 
 export interface Settings {
+  /** Yalnızca karşılama mesajında görünen takma ad (İKK: gerçek kimlik/rütbe saklanmaz). */
   userName: string;
-  rank: string;
   shiftTimes: Record<ShiftType, ShiftTimes>;
   notifications: NotificationSettings;
   theme: ThemeName;
   haptics: boolean;
+  /** Ekran görüntüsü/kaydı ve son uygulamalar önizlemesini engeller (Android FLAG_SECURE). */
+  screenProtection: boolean;
 }
 
 /** Cihazda saklanan tüm veri. Bulut yedeklemesi için tek bir JSON belgesi olarak tasarlandı. */
@@ -88,7 +82,6 @@ export interface AppData {
   overrides: Record<DateKey, DayOverride>;
   pattern: RotationPattern | null;
   reminders: CustomReminder[];
-  contacts: Contact[];
   /** Son değişiklik zamanı (ISO). Bulut senkronizasyonunda çakışma çözümü için. */
   updatedAt: string;
 }
@@ -102,6 +95,5 @@ export interface ShiftOccurrence {
   startTime: TimeString;
   endTime: TimeString;
   source: 'manual' | 'pattern';
-  note?: string;
   entryId?: string;
 }

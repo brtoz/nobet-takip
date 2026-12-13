@@ -1,13 +1,4 @@
-import type {
-  AppData,
-  Contact,
-  CustomReminder,
-  DayOverride,
-  RotationPattern,
-  Settings,
-  ShiftType,
-  ThemeName,
-} from '@/types';
+import type { AppData, CustomReminder, DayOverride, RotationPattern, Settings, ShiftType, ThemeName } from '@/types';
 import { SHIFT_TYPES } from '@/types';
 import { isValidDateKey, isValidTime } from './date';
 import { SCHEMA_VERSION, defaultSettings } from './defaults';
@@ -22,7 +13,7 @@ export class DataValidationError extends Error {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isShiftType = (v: unknown): v is ShiftType =>
   typeof v === 'string' && (SHIFT_TYPES as readonly string[]).includes(v);
-const THEMES: ThemeName[] = ['gece', 'amoled', 'derin'];
+const THEMES: ThemeName[] = ['jandarma', 'gece', 'amoled'];
 
 function num(v: unknown, fallback: number, min: number, max: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
@@ -46,7 +37,6 @@ function normalizeSettings(raw: unknown): Settings {
   const d = defaultSettings.notifications;
   return {
     userName: str(s.userName, ''),
-    rank: str(s.rank, ''),
     shiftTimes,
     notifications: {
       enabled: bool(n.enabled, d.enabled),
@@ -59,6 +49,7 @@ function normalizeSettings(raw: unknown): Settings {
     },
     theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
     haptics: bool(s.haptics, defaultSettings.haptics),
+    screenProtection: bool(s.screenProtection, defaultSettings.screenProtection),
   };
 }
 
@@ -77,7 +68,6 @@ function normalizeOverride(key: string, v: unknown): DayOverride | null {
         type: e.type,
         start: e.start,
         end: e.end,
-        note: typeof e.note === 'string' && e.note.trim() ? e.note.slice(0, 200) : undefined,
         createdAt: str(e.createdAt, now),
         updatedAt: str(e.updatedAt, now),
       },
@@ -110,17 +100,10 @@ function normalizeReminder(v: unknown): CustomReminder | null {
   };
 }
 
-function normalizeContact(v: unknown): Contact | null {
-  if (!isObj(v)) return null;
-  const name = str(v.name, '').trim();
-  const phone = str(v.phone, '', 30)
-    .replace(/[^\d+*#() -]/g, '')
-    .trim();
-  if (!name || !phone) return null;
-  return { id: str(v.id, `c_${name}`), name, role: str(v.role, '').trim(), phone };
-}
-
 /**
+ * İKK notu: Eski sürümlerde bulunan not, rütbe ve kişi rehberi alanları okunurken
+ * bilerek atılır; böylece güncelleme veya yedekten geri yüklemeyle cihazda kalmazlar.
+ *
  * Dışarıdan gelen veriyi (depolama veya yedek dosyası) doğrular ve güncel şemaya çevirir.
  * Tamamen anlamsız veri için hata fırlatır; tek tek bozuk kayıtları atlar.
  */
@@ -151,12 +134,6 @@ export function normalizeAppData(raw: unknown): AppData {
     overrides,
     pattern: normalizePattern(raw.pattern),
     reminders,
-    contacts: Array.isArray(raw.contacts)
-      ? raw.contacts
-          .map(normalizeContact)
-          .filter((x): x is Contact => x !== null)
-          .slice(0, 100)
-      : [],
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
   };
 }
