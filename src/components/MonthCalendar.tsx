@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import type { DateKey, ShiftOccurrence } from '@/types';
+import type { DateKey, ShiftOccurrence, ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
 import { MONTHS_TR, WEEKDAYS_SHORT_TR, fromDateKey, monthGrid } from '@/lib/date';
 import { occurrenceFor } from '@/lib/schedule';
@@ -24,6 +24,15 @@ interface Props {
   onChangeMonth: (delta: number) => void;
   onToday: () => void;
 }
+
+/** Takvim kutusundaki kısa etiket */
+const CAL_TAG: Record<ShiftType, string> = {
+  NOBET: 'NÖBET',
+  GUNDUZ: 'GÜNDÜZ',
+  GECE: 'GECE',
+  MESAI: 'MESAİ',
+  ISTIRAHAT: 'İST',
+};
 
 export const MonthCalendar = memo(function MonthCalendar(props: Props) {
   const { year, month0, todayKey, selected, onSelect, onLongPress, onChangeMonth, onToday } = props;
@@ -90,24 +99,27 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
                 style={({ pressed }) => [
                   styles.cell,
                   {
-                    backgroundColor: p ? p.soft : c.emptyCell,
-                    borderColor: isSel ? '#fff' : isToday ? c.gold : p ? p.border : 'transparent',
-                    borderWidth: isSel || isToday ? 2 : 1,
-                    opacity: inMonth ? (pressed ? 0.7 : 1) : 0.32,
-                    transform: [{ scale: pressed ? 0.94 : 1 }],
+                    backgroundColor: p ? p.main : c.emptyCell,
+                    borderColor: isSel ? (p ? '#fff' : c.accent) : isToday ? c.gold : 'transparent',
+                    borderWidth: isSel || isToday ? 2.5 : 0,
+                    opacity: inMonth ? (pressed ? 0.7 : 1) : 0.35,
+                    transform: [{ scale: pressed ? 0.94 : isSel ? 1.04 : 1 }],
                   },
                 ]}
               >
-                {isSel && p && (
+                {/* Görevli günler düz renkli: nöbet kırmızı, istirahat yeşil, mesai mavi */}
+                {p && (
                   <LinearGradient
                     colors={p.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
                     style={[StyleSheet.absoluteFill, { borderRadius: radius.sm - 1 }]}
                   />
                 )}
-                <Text style={[styles.dayNum, { color: isSel && p ? '#fff' : isToday ? c.gold : c.text }]}>{day}</Text>
-                {p ? (
-                  <Text style={[styles.tag, { color: isSel ? '#fff' : p.light }]} numberOfLines={1}>
-                    {p.short}
+                <Text style={[styles.dayNum, { color: p ? '#fff' : isToday ? c.gold : c.text }]}>{day}</Text>
+                {p && o ? (
+                  <Text style={[styles.tag, { color: 'rgba(255,255,255,0.92)' }]} numberOfLines={1}>
+                    {CAL_TAG[o.type]}
                   </Text>
                 ) : (
                   <View style={{ height: 13 }} />
@@ -161,8 +173,8 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   dayNum: { fontSize: 15, fontWeight: '700' },
-  tag: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5, height: 13, lineHeight: 13 },
-  todayDot: { position: 'absolute', top: 4, right: 4, width: 5, height: 5, borderRadius: 3 },
+  tag: { fontSize: 8.5, fontWeight: '900', letterSpacing: 0.2, height: 13, lineHeight: 13 },
+  todayDot: { position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, marginTop: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 3 },
