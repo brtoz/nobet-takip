@@ -18,9 +18,9 @@ import { requestPermission, sendTestNotification } from '@/lib/notifications';
 import { showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useNow } from '@/hooks/useNow';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import type { NotificationSettings } from '@/types';
-import { font, shiftColors, spacing } from '@/theme';
+import { font, spacing } from '@/theme';
 
 const LEAD_OPTIONS = [0, 15, 30, 60, 120, 180, 720].map((m) => ({
   value: m,
@@ -30,6 +30,7 @@ const LEAD_OPTIONS = [0, 15, 30, 60, 120, 180, 720].map((m) => ({
 export default function NotificationsScreen() {
   const { data, updateSettings, upsertReminder, deleteReminder, rescheduleNow } = useAppStore();
   const c = useTheme();
+  const sc = useShiftColors();
   const n = data.settings.notifications;
   const set = (patch: Partial<NotificationSettings>) => updateSettings({ notifications: { ...n, ...patch } });
 
@@ -100,7 +101,7 @@ export default function NotificationsScreen() {
       <SettingGroup title="Görev hatırlatmaları">
         <SwitchRow
           icon="shield-half"
-          iconColor={shiftColors.NOBET.main}
+          iconColor={sc.NOBET.main}
           title="Nöbet öncesi hatırlat"
           disabled={!n.enabled}
           value={n.nobetBefore}
@@ -112,14 +113,15 @@ export default function NotificationsScreen() {
               value={n.nobetMinutes}
               onChange={(v) => set({ nobetMinutes: v })}
               options={LEAD_OPTIONS}
-              accent={shiftColors.NOBET.main}
+              accent={sc.NOBET.main}
             />
           </View>
         )}
         <SwitchRow
           icon="briefcase"
-          iconColor={shiftColors.MESAI.main}
-          title="Mesai öncesi hatırlat"
+          iconColor={sc.MESAI.main}
+          title="Mesai / vardiya öncesi hatırlat"
+          subtitle="Mesai, gündüz ve gece vardiyaları"
           disabled={!n.enabled}
           value={n.mesaiBefore}
           onValueChange={(v) => set({ mesaiBefore: v })}
@@ -130,13 +132,13 @@ export default function NotificationsScreen() {
               value={n.mesaiMinutes}
               onChange={(v) => set({ mesaiMinutes: v })}
               options={LEAD_OPTIONS}
-              accent={shiftColors.MESAI.main}
+              accent={sc.MESAI.main}
             />
           </View>
         )}
         <SwitchRow
           icon="moon"
-          iconColor={shiftColors.ISTIRAHAT.main}
+          iconColor={sc.ISTIRAHAT.main}
           title="İstirahat başlangıcı"
           subtitle="İstirahat başladığında bildir"
           disabled={!n.enabled}

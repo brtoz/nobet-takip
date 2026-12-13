@@ -1,4 +1,4 @@
-import { DarkTheme, SplashScreen, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, SplashScreen, ThemeProvider } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as ScreenCapture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
@@ -43,19 +43,19 @@ function RootNavigator() {
     task.catch((e) => console.error('[NöbetTakip] Ekran görüntüsü koruması ayarlanamadı:', e));
   }, [protect, ready]);
 
-  const navTheme = useMemo(
-    () => ({
-      ...DarkTheme,
-      colors: { ...DarkTheme.colors, background: c.background, card: c.background, primary: brand.red },
-    }),
-    [c.background],
-  );
+  const navTheme = useMemo(() => {
+    const baseTheme = c.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...baseTheme,
+      colors: { ...baseTheme.colors, background: c.background, card: c.background, primary: brand.red },
+    };
+  }, [c.background, c.dark]);
 
   if (!ready) return null;
 
   return (
     <ThemeProvider value={navTheme}>
-      <StatusBar style="light" />
+      <StatusBar style={c.dark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -64,6 +64,7 @@ function RootNavigator() {
         }}
       >
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="kurulum" options={{ animation: 'fade' }} />
         <Stack.Screen name="vardiya" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="gun/[date]" options={{ animation: 'fade_from_bottom' }} />
       </Stack>

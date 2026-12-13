@@ -17,14 +17,15 @@ import { buildRepeatDates, occurrenceFor, shiftDurationMinutes, type RepeatMode 
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
-import { useTheme } from '@/hooks/useTheme';
-import { font, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, spacing } from '@/theme';
 
 export default function ShiftEditorScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
   const initialDate = isValidDateKey(params.date) ? params.date : toDateKey(new Date());
   const { data, setShift, setShiftRange, deleteShift } = useAppStore();
   const c = useTheme();
+  const sc = useShiftColors();
   const { success } = useHaptics();
 
   const existing = useMemo(() => occurrenceFor(data, initialDate), [data, initialDate]);
@@ -39,7 +40,7 @@ export default function ShiftEditorScreen() {
   const [repeat, setRepeat] = useState<RepeatMode>('none');
   const [count, setCount] = useState(7);
 
-  const p = shiftColors[type];
+  const p = sc[type];
   const minutes = shiftDurationMinutes(start, end);
   const overnight = end <= start;
 

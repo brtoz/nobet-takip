@@ -14,13 +14,14 @@ import { formatClock, formatCountdown, formatDayLabel, formatDurationHuman, form
 import { nextOccurrence } from '@/lib/schedule';
 import { useLiveStatus } from '@/hooks/useSchedule';
 import { useNow } from '@/hooks/useNow';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { SHIFT_TYPES } from '@/types';
-import { font, shiftColors, spacing } from '@/theme';
+import { font, spacing } from '@/theme';
 
 export default function CountersScreen() {
   const now = useNow(1000);
   const c = useTheme();
+  const sc = useShiftColors();
   const { todayKey, list, current, next } = useLiveStatus(now);
   const openDay = (date: string) => router.push({ pathname: '/gun/[date]', params: { date } });
   const upcoming = list.filter((o) => o.start.getTime() > now.getTime()).slice(0, 5);
@@ -34,7 +35,7 @@ export default function CountersScreen() {
 
       {current && (
         <Animated.View entering={FadeInDown}>
-          <Card style={{ gap: spacing.md, borderColor: shiftColors[current.type].border }}>
+          <Card style={{ gap: spacing.md, borderColor: sc[current.type].border }}>
             <View style={styles.between}>
               <ShiftBadge type={current.type} />
               <Text style={[font.small, { color: c.textMuted }]}>
@@ -47,7 +48,7 @@ export default function CountersScreen() {
             </Text>
             <ProgressBar
               value={(now.getTime() - current.start.getTime()) / (current.end.getTime() - current.start.getTime())}
-              color={shiftColors[current.type].main}
+              color={sc[current.type].main}
               track={c.surfaceHigh}
               height={8}
             />
@@ -79,7 +80,7 @@ export default function CountersScreen() {
           <Text style={[font.small, { color: c.textFaint, paddingVertical: spacing.md }]}>Planlanmış görev yok.</Text>
         )}
         {upcoming.map((o, i) => {
-          const p = shiftColors[o.type];
+          const p = sc[o.type];
           return (
             <PressableScale
               key={o.date}

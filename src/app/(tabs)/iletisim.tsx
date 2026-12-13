@@ -117,8 +117,9 @@ export default function ContactScreen() {
       <Card style={styles.privacy}>
         <Ionicons name="shield-checkmark" size={22} color={c.gold} />
         <Text style={[font.small, { color: c.textMuted, flex: 1 }]}>
-          Bu uygulama internete veri göndermez; tüm bilgiler yalnızca bu cihazda saklanır ve cihaz yedeklemesine dahil
-          edilmez.
+          Görev programınız internete gönderilmez; tüm bilgiler yalnızca bu cihazda saklanır ve cihaz yedeklemesine
+          dahil edilmez. Hava durumunu açarsanız yalnızca yaklaşık konumunuz (~1 km) hava durumu servisine (Open-Meteo)
+          iletilir; konum kaydedilmez.
         </Text>
       </Card>
     </Screen>

@@ -33,11 +33,6 @@ export function HomeHeader({ now, name }: Props) {
         </Text>
         <Text style={[font.small, { color: c.textFaint, marginTop: 2 }]}>{formatLongDate(now)}</Text>
       </View>
-      {/* PRO rozeti için ayrılmış alan */}
-      <View style={[styles.pro, { borderColor: 'rgba(245,196,81,0.4)' }]} accessibilityLabel="PRO (yakında)">
-        <Ionicons name="star" size={11} color={c.gold} />
-        <Text style={[font.caption, { color: c.gold, fontSize: 10 }]}>PRO</Text>
-      </View>
     </View>
   );
 }
@@ -51,15 +46,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-  },
-  pro: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    backgroundColor: 'rgba(245,196,81,0.1)',
   },
 });

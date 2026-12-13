@@ -4,8 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { DateKey, ShiftOccurrence } from '@/types';
 import { formatClock, formatDurationHuman, formatLongDate, fromDateKey, toDateKey } from '@/lib/date';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 import { Button } from './Button';
 import { Card } from './Card';
 import { ShiftBadge } from './ShiftBadge';
@@ -22,7 +22,8 @@ interface Props {
 /** Seçilen günün görev özeti; takvim altında ve gün detay sayfasında kullanılır. */
 export function DayDetailCard({ date, occurrence: o, onEdit, onDelete, compact }: Props) {
   const c = useTheme();
-  const p = o ? shiftColors[o.type] : null;
+  const sc = useShiftColors();
+  const p = o ? sc[o.type] : null;
   const minutes = o ? Math.round((o.end.getTime() - o.start.getTime()) / 60000) : 0;
   return (
     <Animated.View key={date} entering={FadeInDown.duration(300)}>

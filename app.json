@@ -16,7 +16,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nobettakip.app"
+      "bundleIdentifier": "com.nobettakip.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Hava durumunu göstermek için yaklaşık konumunuz kullanılır; konum kaydedilmez."
+      }
     },
     "android": {
       "package": "com.nobettakip.app",
@@ -30,10 +33,12 @@
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "ACCESS_COARSE_LOCATION"
       ],
       "predictiveBackGestureEnabled": false,
-      "allowBackup": false
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -49,6 +54,14 @@
         {
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#FF0000"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hava durumunu göstermek için yaklaşık konumunuz kullanılır; konum kaydedilmez.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ]
     ],

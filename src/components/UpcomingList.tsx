@@ -5,8 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 import type { DateKey, ShiftOccurrence } from '@/types';
 import { formatClock, formatDayLabel, formatShortDate } from '@/lib/date';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
 
@@ -18,10 +18,11 @@ interface Props {
 
 export const UpcomingList = memo(function UpcomingList({ days, todayKey, onPress }: Props) {
   const c = useTheme();
+  const sc = useShiftColors();
   return (
     <View style={styles.row}>
       {days.map(({ date, occurrence: o }, i) => {
-        const p = o ? shiftColors[o.type] : null;
+        const p = o ? sc[o.type] : null;
         return (
           <Animated.View key={date} entering={FadeInRight.delay(i * 90).duration(400)} style={{ flex: 1 }}>
             <PressableScale

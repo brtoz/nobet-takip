@@ -5,7 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { ShiftOccurrence } from '@/types';
 import { formatClock, formatCountdown, formatDayLabel, toDateKey } from '@/lib/date';
+import { describeWeatherCode, weatherTip } from '@/lib/weather';
+import { useAppStore } from '@/store/AppStore';
 import { useLiveStatus } from '@/hooks/useSchedule';
+import { useWeather } from '@/hooks/useWeather';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { font, radius, shadow, shiftColors, spacing } from '@/theme';
@@ -24,6 +27,9 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
   const c = useTheme();
   const now = useNow(1000);
   const { todayKey, current, next } = useLiveStatus(now);
+  const { data } = useAppStore();
+  const weather = useWeather(data.settings.weatherEnabled);
+  const wInfo = weather ? describeWeatherCode(weather.code, weather.isDay) : null;
   const palette = current ? shiftColors[current.type] : null;
   const gradient: [string, string] = palette ? palette.gradient : c.idleGradient;
 
@@ -36,6 +42,21 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.decor1} />
         <View style={styles.decor2} />
+        {weather && wInfo && (
+          <View style={styles.weatherRow} accessibilityLabel={`Hava ${wInfo.label}, ${weather.temperature} derece`}>
+            <View style={styles.inline}>
+              {!!weather.place && <Ionicons name="location" size={14} color="#fff" />}
+              <Text style={[font.small, styles.white, { fontWeight: '700' }]} numberOfLines={1}>
+                {weather.place ? `${weather.place} · ` : ''}
+                <Text style={styles.dim}>{wInfo.label}</Text>
+              </Text>
+            </View>
+            <View style={styles.inline}>
+              <Ionicons name={wInfo.icon} size={22} color="#FFE27A" />
+              <Text style={styles.temp}>{weather.temperature}°</Text>
+            </View>
+          </View>
+        )}
         <View style={styles.topRow}>
           <View style={{ flex: 1 }}>
             <Text style={[font.caption, styles.dim]}>ŞU ANKİ DURUM</Text>
@@ -64,6 +85,13 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
                 Bitime {formatCountdown(current.end.getTime() - now.getTime())}
               </Text>
             </View>
+          </View>
+        )}
+
+        {weather && (
+          <View style={styles.tip}>
+            <Ionicons name="shirt-outline" size={14} color="rgba(255,255,255,0.85)" />
+            <Text style={[font.small, styles.dim, { flex: 1 }]}>{weatherTip(weather.temperature, weather.code)}</Text>
           </View>
         )}
 
@@ -124,6 +152,17 @@ const styles = StyleSheet.create({
     height: 160,
     borderRadius: 80,
     backgroundColor: 'rgba(0,0,0,0.12)',
+  },
+  weatherRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -6 },
+  temp: { color: '#fff', fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  tip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(0,0,0,0.18)',
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   white: { color: '#fff' },

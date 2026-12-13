@@ -15,14 +15,15 @@ import { occurrenceFor, patternTypeFor } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 
 export default function DayScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const [date, setDate] = useState<DateKey>(isValidDateKey(params.date) ? params.date : toDateKey(new Date()));
   const { data, setShift, deleteShift, restorePatternDay } = useAppStore();
   const c = useTheme();
+  const sc = useShiftColors();
   const { tap, success } = useHaptics();
   const todayKey = toDateKey(new Date());
   const occ = useMemo(() => occurrenceFor(data, date), [data, date]);
@@ -82,7 +83,7 @@ export default function DayScreen() {
         </Text>
         <View style={styles.quickRow}>
           {SHIFT_TYPES.map((t) => {
-            const p = shiftColors[t];
+            const p = sc[t];
             const active = occ?.type === t;
             return (
               <PressableScale
@@ -107,7 +108,7 @@ export default function DayScreen() {
         {patternType && hasOverride && (
           <PressableScale onPress={() => restorePatternDay(date)} style={[styles.restore, { borderColor: c.border }]}>
             <Text style={[font.small, { color: c.accent, fontWeight: '700', textAlign: 'center' }]}>
-              Tekrarlayan düzene döndür ({shiftColors[patternType].label})
+              Tekrarlayan düzene döndür ({sc[patternType].label})
             </Text>
           </PressableScale>
         )}

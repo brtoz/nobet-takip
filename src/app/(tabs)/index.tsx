@@ -94,11 +94,11 @@ export default function CalendarScreen() {
           title="Aylık Takvim"
           right={
             <PressableScale
-              onPress={() => router.push('/duzen')}
+              onPress={() => router.push('/kurulum')}
               style={[styles.pill, { borderColor: c.border, backgroundColor: c.surface }]}
             >
-              <Ionicons name="repeat" size={14} color={c.accent} />
-              <Text style={[font.small, { color: c.accent, fontWeight: '700' }]}>Tekrarlayan düzen</Text>
+              <Ionicons name="swap-horizontal" size={14} color={c.accent} />
+              <Text style={[font.small, { color: c.accent, fontWeight: '700' }]}>Vardiya sistemi</Text>
             </PressableScale>
           }
         />

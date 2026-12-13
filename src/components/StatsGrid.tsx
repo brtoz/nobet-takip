@@ -1,27 +1,36 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { ShiftType } from '@/types';
+import { SHIFT_TYPES, type ShiftType } from '@/types';
 import type { MonthStats } from '@/lib/schedule';
 import { MONTHS_TR } from '@/lib/date';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 import { Card } from './Card';
 import { ProgressBar } from './ProgressBar';
 import { ShiftIcon } from './ShiftIcon';
 
 export const StatsGrid = memo(function StatsGrid({ stats, month0 }: { stats: MonthStats; month0: number }) {
   const c = useTheme();
-  const types: ShiftType[] = ['NOBET', 'MESAI', 'ISTIRAHAT'];
+  const sc = useShiftColors();
+  const used = SHIFT_TYPES.filter((t) => stats.counts[t] > 0);
+  const types: readonly ShiftType[] = used.length > 0 ? used : ['NOBET', 'MESAI', 'ISTIRAHAT'];
   return (
     <View style={{ gap: spacing.sm + 2 }}>
+      <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>Geçen gün / ayın toplamı</Text>
       <View style={styles.row}>
         {types.map((t) => {
-          const p = shiftColors[t];
+          const p = sc[t];
           return (
             <View key={t} style={[styles.tile, { backgroundColor: c.surface, borderColor: p.border }]}>
               <ShiftIcon type={t} size={32} />
-              <Text style={[styles.count, { color: c.text }]}>{stats.counts[t]}</Text>
+              <Text
+                style={[styles.count, { color: c.text }]}
+                accessibilityLabel={`${stats.counts[t]} günün ${stats.elapsedCounts[t]} günü geçti`}
+              >
+                {stats.elapsedCounts[t]}
+                <Text style={[styles.total, { color: c.textFaint }]}> / {stats.counts[t]}</Text>
+              </Text>
               <Text style={[font.caption, { color: p.light, fontSize: 10 }]}>{p.label}</Text>
               <Text style={[font.small, { color: c.textFaint, fontSize: 11 }]}>{Math.round(stats.hours[t])} saat</Text>
             </View>
@@ -50,8 +59,17 @@ export const StatsGrid = memo(function StatsGrid({ stats, month0 }: { stats: Mon
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.sm + 2 },
-  tile: { flex: 1, borderRadius: radius.lg, borderWidth: 1, padding: spacing.md, gap: 4, alignItems: 'flex-start' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm + 2 },
+  tile: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.md,
+    gap: 4,
+    alignItems: 'flex-start',
+  },
+  total: { fontSize: 16, fontWeight: '700' },
   count: { fontSize: 28, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   elapsed: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   calIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

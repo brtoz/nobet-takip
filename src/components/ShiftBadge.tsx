@@ -1,10 +1,11 @@
+import { useShiftColors } from '@/hooks/useTheme';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftType } from '@/types';
-import { font, radius, shiftColors } from '@/theme';
+import { font, radius } from '@/theme';
 
 export function ShiftBadge({ type, small }: { type: ShiftType; small?: boolean }) {
-  const p = shiftColors[type];
+  const p = useShiftColors()[type];
   return (
     <View style={[styles.badge, { backgroundColor: p.soft, borderColor: p.border }, small && styles.small]}>
       <View style={[styles.dot, { backgroundColor: p.main }]} />

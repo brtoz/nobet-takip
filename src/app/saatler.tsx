@@ -9,13 +9,14 @@ import { TimeField } from '@/components/TimeField';
 import { formatDurationHuman } from '@/lib/date';
 import { shiftDurationMinutes } from '@/lib/schedule';
 import { useAppStore } from '@/store/AppStore';
-import { useTheme } from '@/hooks/useTheme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { SHIFT_TYPES, type ShiftType, type TimeString } from '@/types';
-import { font, shiftColors, spacing } from '@/theme';
+import { font, spacing } from '@/theme';
 
 export default function ShiftTimesScreen() {
   const { data, updateSettings } = useAppStore();
   const c = useTheme();
+  const sc = useShiftColors();
   const times = data.settings.shiftTimes;
   const set = (t: ShiftType, key: 'start' | 'end', v: TimeString) =>
     updateSettings({ shiftTimes: { ...times, [t]: { ...times[t], [key]: v } } });
@@ -28,7 +29,7 @@ export default function ShiftTimesScreen() {
         ertesi gün sona erer (ör. 08:00 – 08:00 = 24 saat).
       </Text>
       {SHIFT_TYPES.map((t, i) => {
-        const p = shiftColors[t];
+        const p = sc[t];
         const mins = shiftDurationMinutes(times[t].start, times[t].end);
         return (
           <Animated.View key={t} entering={FadeInDown.delay(i * 70)}>

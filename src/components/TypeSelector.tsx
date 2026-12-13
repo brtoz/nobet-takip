@@ -4,18 +4,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
 import { useHaptics } from '@/hooks/useHaptics';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
 
 export function TypeSelector({ value, onChange }: { value: ShiftType; onChange: (t: ShiftType) => void }) {
   const c = useTheme();
+  const sc = useShiftColors();
   const { tap } = useHaptics();
   return (
     <View style={styles.row} accessibilityRole="radiogroup">
       {SHIFT_TYPES.map((t) => {
-        const p = shiftColors[t];
+        const p = sc[t];
         const active = t === value;
         return (
           <PressableScale

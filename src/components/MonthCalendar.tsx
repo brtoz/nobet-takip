@@ -4,11 +4,12 @@ import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import type { DateKey, ShiftOccurrence } from '@/types';
+import { SHIFT_TYPES } from '@/types';
 import { MONTHS_TR, WEEKDAYS_SHORT_TR, fromDateKey, monthGrid } from '@/lib/date';
 import { occurrenceFor } from '@/lib/schedule';
 import { useAppStore } from '@/store/AppStore';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 import { Card } from './Card';
 import { IconButton } from './IconButton';
 import { PressableScale } from './PressableScale';
@@ -27,6 +28,7 @@ interface Props {
 export const MonthCalendar = memo(function MonthCalendar(props: Props) {
   const { year, month0, todayKey, selected, onSelect, onLongPress, onChangeMonth, onToday } = props;
   const c = useTheme();
+  const sc = useShiftColors();
   const { data } = useAppStore();
   const cells = useMemo(() => monthGrid(year, month0), [year, month0]);
   const occ = useMemo(() => {
@@ -34,6 +36,11 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
     for (const cell of cells) map[cell.key] = occurrenceFor(data, cell.key);
     return map;
   }, [cells, data]);
+  // Göstergede yalnızca bu ay kullanılan türler (hiç yoksa temel üçlü)
+  const legendTypes = useMemo(() => {
+    const used = new Set(Object.values(occ).flatMap((o) => (o ? [o.type] : [])));
+    return used.size > 0 ? SHIFT_TYPES.filter((t) => used.has(t)) : (['NOBET', 'MESAI', 'ISTIRAHAT'] as const);
+  }, [occ]);
   const isCurrentMonth = fromDateKey(todayKey).getFullYear() === year && fromDateKey(todayKey).getMonth() === month0;
 
   return (
@@ -67,7 +74,7 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
       <Animated.View key={`${year}-${month0}`} entering={FadeIn.duration(250)} style={styles.grid}>
         {cells.map(({ key, inMonth }) => {
           const o = occ[key];
-          const p = o ? shiftColors[o.type] : null;
+          const p = o ? sc[o.type] : null;
           const isToday = key === todayKey;
           const isSel = key === selected;
           const day = Number(key.slice(8));
@@ -83,7 +90,7 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
                 style={({ pressed }) => [
                   styles.cell,
                   {
-                    backgroundColor: p ? p.soft : 'rgba(255,255,255,0.025)',
+                    backgroundColor: p ? p.soft : c.emptyCell,
                     borderColor: isSel ? '#fff' : isToday ? c.gold : p ? p.border : 'transparent',
                     borderWidth: isSel || isToday ? 2 : 1,
                     opacity: inMonth ? (pressed ? 0.7 : 1) : 0.32,
@@ -113,10 +120,10 @@ export const MonthCalendar = memo(function MonthCalendar(props: Props) {
       </Animated.View>
 
       <View style={styles.legend}>
-        {(['NOBET', 'MESAI', 'ISTIRAHAT'] as const).map((t) => (
+        {legendTypes.map((t) => (
           <View key={t} style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: shiftColors[t].main }]} />
-            <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>{shiftColors[t].label}</Text>
+            <View style={[styles.legendDot, { backgroundColor: sc[t].main }]} />
+            <Text style={[font.small, { color: c.textMuted, fontSize: 12 }]}>{sc[t].label}</Text>
           </View>
         ))}
         <View style={styles.legendItem}>

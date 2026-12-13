@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
@@ -15,41 +15,55 @@ import { SwitchRow, SettingGroup } from '@/components/SettingRow';
 import { ShiftIcon } from '@/components/ShiftIcon';
 import { WEEKDAYS_SHORT_TR, addDays, fromDateKey, toDateKey, weekdayIndex } from '@/lib/date';
 import { patternTypeFor } from '@/lib/schedule';
+import {
+  CUSTOM_SYSTEM_ID,
+  SHIFT_SYSTEMS,
+  anchorStartDate,
+  describeSequence,
+  findSystem,
+  latestCycleStart,
+} from '@/lib/systems';
 import { confirmAction, showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useHaptics } from '@/hooks/useHaptics';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shiftColors, spacing } from '@/theme';
+import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { font, radius, spacing } from '@/theme';
 
-const PRESETS: { name: string; desc: string; seq: ShiftType[] }[] = [
-  { name: '24 / 48', desc: 'Nöbet · İstirahat · İstirahat', seq: ['NOBET', 'ISTIRAHAT', 'ISTIRAHAT'] },
-  { name: '24 / 24', desc: 'Nöbet · İstirahat', seq: ['NOBET', 'ISTIRAHAT'] },
-  { name: 'N-İ-M-M', desc: 'Nöbet · İstirahat · Mesai · Mesai', seq: ['NOBET', 'ISTIRAHAT', 'MESAI', 'MESAI'] },
-  {
-    name: '5 + 2',
-    desc: '5 gün Mesai · 2 gün İstirahat',
-    seq: ['MESAI', 'MESAI', 'MESAI', 'MESAI', 'MESAI', 'ISTIRAHAT', 'ISTIRAHAT'],
-  },
-];
+const PRESETS = SHIFT_SYSTEMS.map((sys) => ({
+  id: sys.id,
+  name: sys.name,
+  desc: describeSequence(sys.seq),
+  seq: sys.seq,
+}));
 
 export default function PatternScreen() {
   const { data, setPattern } = useAppStore();
+  const { kurulum } = useLocalSearchParams<{ kurulum?: string }>();
   const c = useTheme();
+  const sc = useShiftColors();
   const { tap, success } = useHaptics();
   const existing = data.pattern;
-  const [startDate, setStartDate] = useState<DateKey>(existing?.startDate ?? toDateKey(new Date()));
+  // Kayıtlı başlangıç geçmişe çekilmiş olabilir; kullanıcıya bugüne en yakın döngü başı gösterilir
+  const [startDate, setStartDate] = useState<DateKey>(() =>
+    existing
+      ? latestCycleStart(existing.startDate, existing.sequence.length, toDateKey(new Date()))
+      : toDateKey(new Date()),
+  );
   const [sequence, setSequence] = useState<ShiftType[]>(existing?.sequence ?? ['NOBET', 'ISTIRAHAT', 'ISTIRAHAT']);
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
 
+  const todayKey = toDateKey(new Date());
   const draft: RotationPattern = { enabled: true, startDate, sequence };
   const preview = useMemo(
     () =>
       Array.from({ length: 14 }, (_, i) => {
-        const d = addDays(startDate, i);
-        return { d, t: patternTypeFor(draft, d) };
+        // Önizleme bugünden (veya düzen daha sonra başlıyorsa başlangıçtan) itibaren
+        const from = startDate > todayKey ? startDate : todayKey;
+        const day = addDays(from, i);
+        return { d: day, t: patternTypeFor(draft, day) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [startDate, sequence],
+    [startDate, sequence, todayKey],
   );
   const manualCount = Object.values(data.overrides).filter((o) => o.kind === 'shift').length;
 
@@ -58,7 +72,16 @@ export default function PatternScreen() {
       showAlert('Düzen boş', 'En az bir gün ekleyin.');
       return;
     }
-    setPattern({ enabled, startDate, sequence });
+    // Hazır sistemle birebir aynıysa onun adı korunur, değilse özel döngü sayılır
+    const preset = SHIFT_SYSTEMS.find((sys) => sys.seq.join() === sequence.join());
+    const keep = findSystem(existing?.systemId);
+    const systemId = keep && keep.seq.join() === sequence.join() ? keep.id : (preset?.id ?? CUSTOM_SYSTEM_ID);
+    setPattern({
+      enabled: kurulum ? true : enabled,
+      startDate: anchorStartDate(startDate, 0, sequence.length),
+      sequence,
+      systemId: kurulum ? CUSTOM_SYSTEM_ID : systemId,
+    });
     success();
     router.back();
   };
@@ -94,7 +117,7 @@ export default function PatternScreen() {
               <Text style={[font.heading, { color: c.text }]}>{pr.name}</Text>
               <View style={styles.dots}>
                 {pr.seq.map((t, i) => (
-                  <View key={i} style={[styles.dot, { backgroundColor: shiftColors[t].main }]} />
+                  <View key={i} style={[styles.dot, { backgroundColor: sc[t].main }]} />
                 ))}
               </View>
               <Text style={[font.small, { color: c.textMuted, fontSize: 11 }]} numberOfLines={2}>
@@ -124,11 +147,11 @@ export default function PatternScreen() {
               <Animated.View key={`${i}-${t}`} entering={FadeIn} layout={LinearTransition}>
                 <PressableScale
                   onPress={() => setSequence((s) => s.filter((_, j) => j !== i))}
-                  accessibilityLabel={`${i + 1}. gün ${shiftColors[t].label}, kaldırmak için dokunun`}
-                  style={[styles.seqItem, { backgroundColor: shiftColors[t].soft, borderColor: shiftColors[t].border }]}
+                  accessibilityLabel={`${i + 1}. gün ${sc[t].label}, kaldırmak için dokunun`}
+                  style={[styles.seqItem, { backgroundColor: sc[t].soft, borderColor: sc[t].border }]}
                 >
                   <Text style={[font.caption, { color: c.textFaint, fontSize: 9 }]}>{i + 1}. GÜN</Text>
-                  <Text style={[font.caption, { color: shiftColors[t].light }]}>{shiftColors[t].short}</Text>
+                  <Text style={[font.caption, { color: sc[t].light }]}>{sc[t].short}</Text>
                 </PressableScale>
               </Animated.View>
             ))}
@@ -145,13 +168,11 @@ export default function PatternScreen() {
                   tap();
                   setSequence((s) => (s.length < 60 ? [...s, t] : s));
                 }}
-                style={[styles.addBtn, { borderColor: shiftColors[t].border, backgroundColor: c.surfaceHigh }]}
-                accessibilityLabel={`${shiftColors[t].label} ekle`}
+                style={[styles.addBtn, { borderColor: sc[t].border, backgroundColor: c.surfaceHigh }]}
+                accessibilityLabel={`${sc[t].label} ekle`}
               >
                 <ShiftIcon type={t} size={28} />
-                <Text style={[font.caption, { color: shiftColors[t].light, fontSize: 10 }]}>
-                  + {shiftColors[t].label}
-                </Text>
+                <Text style={[font.caption, { color: sc[t].light, fontSize: 10 }]}>+ {sc[t].label}</Text>
               </PressableScale>
             ))}
           </View>
@@ -175,14 +196,14 @@ export default function PatternScreen() {
                   style={[
                     styles.previewBox,
                     {
-                      backgroundColor: t ? shiftColors[t].soft : c.surfaceHigh,
-                      borderColor: t ? shiftColors[t].border : c.border,
+                      backgroundColor: t ? sc[t].soft : c.surfaceHigh,
+                      borderColor: t ? sc[t].border : c.border,
                     },
                   ]}
                 >
                   <Text style={[font.small, { color: c.text, fontWeight: '700' }]}>{Number(d.slice(8))}</Text>
-                  <Text style={[font.caption, { color: t ? shiftColors[t].light : c.textFaint, fontSize: 10 }]}>
-                    {t ? shiftColors[t].short : '–'}
+                  <Text style={[font.caption, { color: t ? sc[t].light : c.textFaint, fontSize: 10 }]}>
+                    {t ? sc[t].short : '–'}
                   </Text>
                 </View>
               </View>
