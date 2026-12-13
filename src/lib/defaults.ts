@@ -28,6 +28,7 @@ export const defaultSettings: Settings = {
   haptics: true,
   screenProtection: true,
   onboardingDone: false,
+  weekend: { noMesai: true, nobetShift: true, nobetStart: '09:00' },
   weatherEnabled: false,
 };
 

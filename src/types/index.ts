@@ -104,6 +104,17 @@ export interface Settings {
   onboardingDone: boolean;
   /** Durum kartında konuma göre hava durumu gösterilsin mi (konum kaydedilmez) */
   weatherEnabled: boolean;
+  /** Hafta sonu kuralları (yalnızca tekrarlayan düzenden gelen günlere uygulanır) */
+  weekend: WeekendRules;
+}
+
+export interface WeekendRules {
+  /** Cumartesi/pazara düşen mesai günü istirahat sayılır */
+  noMesai: boolean;
+  /** Hafta sonuna düşen nöbet farklı saatte başlar */
+  nobetShift: boolean;
+  /** Hafta sonu nöbet başlangıcı (süre aynı kalır, ör. 09:00–09:00) */
+  nobetStart: TimeString;
 }
 
 /** Cihazda saklanan tüm veri. Bulut yedeklemesi için tek bir JSON belgesi olarak tasarlandı. */

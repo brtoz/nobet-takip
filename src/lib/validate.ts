@@ -45,6 +45,8 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
     if (isObj(v) && isValidTime(v.start) && isValidTime(v.end)) shiftTimes[t] = { start: v.start, end: v.end };
   }
   const n = isObj(s.notifications) ? s.notifications : {};
+  const w = isObj(s.weekend) ? s.weekend : {};
+  const dw = defaultSettings.weekend;
   const d = defaultSettings.notifications;
   return {
     userName: str(s.userName, '', 30),
@@ -68,6 +70,11 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
     // Eski sürümden gelen ve zaten takvimi dolu kullanıcıya kurulum sihirbazı tekrar gösterilmez
     onboardingDone: bool(s.onboardingDone, hasSchedule),
     weatherEnabled: bool(s.weatherEnabled, defaultSettings.weatherEnabled),
+    weekend: {
+      noMesai: bool(w.noMesai, dw.noMesai),
+      nobetShift: bool(w.nobetShift, dw.nobetShift),
+      nobetStart: isValidTime(w.nobetStart) ? w.nobetStart : dw.nobetStart,
+    },
   };
 }
 

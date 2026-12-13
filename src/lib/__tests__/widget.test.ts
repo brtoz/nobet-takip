@@ -5,6 +5,7 @@ import { buildWidgetModel } from '../../widget/model';
 
 function dataWith(systemId: string, todayIndex: number) {
   const d = createDefaultData();
+  d.settings.weekend = { noMesai: false, nobetShift: false, nobetStart: '09:00' }; // hafta sonu kuralı ayrı test edilir
   const sys = findSystem(systemId)!;
   d.pattern = {
     enabled: true,

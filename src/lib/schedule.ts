@@ -1,6 +1,15 @@
-import type { AppData, DateKey, RotationPattern, ShiftOccurrence, ShiftTimes, ShiftType, TimeString } from '@/types';
+import type {
+  AppData,
+  DateKey,
+  RotationPattern,
+  ShiftOccurrence,
+  ShiftTimes,
+  ShiftType,
+  TimeString,
+  WeekendRules,
+} from '@/types';
 import { SHIFT_TYPES } from '@/types';
-import { addDays, atTime, diffDays, parseTime, toDateKey } from './date';
+import { addDays, atTime, diffDays, fromDateKey, parseTime, toDateKey } from './date';
 
 /** Bitiş saati başlangıca eşit/küçükse görev ertesi gün biter (ör. 08:00-08:00 = 24 saat). */
 export function shiftDurationMinutes(start: TimeString, end: TimeString): number {
@@ -39,8 +48,20 @@ export function patternTypeFor(pattern: RotationPattern | null, date: DateKey): 
 }
 
 type ScheduleSource = Pick<AppData, 'overrides' | 'pattern'> & {
-  settings: { shiftTimes: Record<ShiftType, ShiftTimes> };
+  settings: { shiftTimes: Record<ShiftType, ShiftTimes>; weekend?: WeekendRules };
 };
+
+export function isWeekend(date: DateKey): boolean {
+  const d = fromDateKey(date).getDay();
+  return d === 0 || d === 6;
+}
+
+/** HH:MM + dakika (24 saat içinde döner) */
+function shiftTime(t: TimeString, minutes: number): TimeString {
+  const { h, m } = parseTime(t);
+  const total = (((h * 60 + m + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
 
 /** Bir günün görevini çözer: elle girilen > tekrarlayan düzen. */
 export function occurrenceFor(data: ScheduleSource, date: DateKey): ShiftOccurrence | null {
@@ -50,9 +71,19 @@ export function occurrenceFor(data: ScheduleSource, date: DateKey): ShiftOccurre
     return buildOccurrence(date, e.type, e.start, e.end, 'manual', { entryId: e.id });
   }
   if (ov?.kind === 'cleared') return null;
-  const type = patternTypeFor(data.pattern, date);
+  let type = patternTypeFor(data.pattern, date);
   if (!type) return null;
+  const w = data.settings.weekend;
+  const weekend = !!w && isWeekend(date);
+  // Cumartesi/pazar mesai olmaz: o gün istirahat
+  if (weekend && w.noMesai && type === 'MESAI') type = 'ISTIRAHAT';
   const t = data.settings.shiftTimes[type];
+  if (weekend && w.nobetShift && type === 'NOBET' && w.nobetStart !== t.start) {
+    // Hafta sonu nöbeti geç başlar; süre aynı kalır (08:00–08:00 → 09:00–09:00)
+    const delta =
+      parseTime(w.nobetStart).h * 60 + parseTime(w.nobetStart).m - (parseTime(t.start).h * 60 + parseTime(t.start).m);
+    return buildOccurrence(date, type, w.nobetStart, shiftTime(t.end, delta), 'pattern');
+  }
   return buildOccurrence(date, type, t.start, t.end, 'pattern');
 }
 

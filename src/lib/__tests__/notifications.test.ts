@@ -5,6 +5,7 @@ import { planNotifications } from '../notifications';
 describe('bildirim planı', () => {
   const base = () => {
     const d = createDefaultData();
+    d.settings.weekend = { noMesai: false, nobetShift: false, nobetStart: '09:00' }; // hafta sonu kuralı ayrı test edilir
     d.pattern = { enabled: true, startDate: '2026-12-13', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
     return d;
   };

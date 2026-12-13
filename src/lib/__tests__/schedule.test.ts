@@ -125,6 +125,7 @@ describe('anlık durum ve sonraki görev', () => {
 describe('aylık istatistik', () => {
   test('sayılar, saatler ve geçen gün', () => {
     const d = data({ pattern: { enabled: true, startDate: '2026-12-01', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] } });
+    d.settings.weekend = { noMesai: false, nobetShift: false, nobetStart: '09:00' };
     const s = monthStats(d, 2026, 11, new Date(2026, 11, 13, 10));
     expect(s.totalDays).toBe(31);
     expect(s.elapsedDays).toBe(13);
@@ -142,4 +143,51 @@ test('buildRepeatDates', () => {
   expect(buildRepeatDates('2026-12-30', 'none', 5)).toEqual(['2026-12-30']);
   expect(buildRepeatDates('2026-12-30', 'every2', 3)).toEqual(['2026-12-30', '2027-01-01', '2027-01-03']);
   expect(buildRepeatDates('2026-12-30', 'weekly', 2)).toEqual(['2026-12-30', '2027-01-06']);
+});
+
+describe('hafta sonu kuralları', () => {
+  // 12 Aralık 2026 cumartesi, 13 Aralık pazar, 14 Aralık pazartesi
+  const d = data({
+    pattern: { enabled: true, startDate: '2026-12-11', sequence: ['MESAI', 'MESAI', 'NOBET', 'NOBET'] },
+  });
+
+  test('cumartesi/pazar mesai olmaz, istirahat sayılır', () => {
+    expect(occurrenceFor(d, '2026-12-11')?.type).toBe('MESAI'); // cuma
+    expect(occurrenceFor(d, '2026-12-12')?.type).toBe('ISTIRAHAT'); // cumartesi
+  });
+
+  test('hafta sonu nöbeti 09:00 başlar, süre aynı kalır', () => {
+    const sun = occurrenceFor(d, '2026-12-13')!;
+    expect([sun.type, sun.startTime, sun.endTime]).toEqual(['NOBET', '09:00', '09:00']);
+    expect(sun.end.getTime() - sun.start.getTime()).toBe(24 * 3600 * 1000);
+    const mon = occurrenceFor(d, '2026-12-14')!;
+    expect([mon.type, mon.startTime]).toEqual(['NOBET', '08:00']); // hafta içi normal
+  });
+
+  test('ayar kapalıysa kural uygulanmaz; elle girilen gün etkilenmez', () => {
+    const off = data({
+      ...d,
+      settings: { ...d.settings, weekend: { noMesai: false, nobetShift: false, nobetStart: '09:00' } },
+    });
+    expect(occurrenceFor(off, '2026-12-12')?.type).toBe('MESAI');
+    expect(occurrenceFor(off, '2026-12-13')?.startTime).toBe('08:00');
+    const manual = data({
+      ...d,
+      overrides: {
+        '2026-12-12': {
+          kind: 'shift',
+          entry: {
+            id: 'x',
+            date: '2026-12-12',
+            type: 'MESAI',
+            start: '08:00',
+            end: '17:00',
+            createdAt: '',
+            updatedAt: '',
+          },
+        },
+      },
+    });
+    expect(occurrenceFor(manual, '2026-12-12')?.type).toBe('MESAI');
+  });
 });
