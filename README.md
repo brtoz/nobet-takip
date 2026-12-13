@@ -1,4 +1,4 @@
-# 🛡️ Jandarma Nöbet Takip
+# 🛡️ J. Nöbet Takip
 
 Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatırlatmalarla takip eden Android uygulaması. İnternet yalnızca isteğe bağlı hava durumu için kullanılır.
 
