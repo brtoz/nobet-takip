@@ -39,3 +39,34 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# --- Güvenlik: depoya asla girmemesi gerekenler ---
+# İmzalama anahtarları ve kimlik bilgileri
+*.keystore
+credentials.json
+credentials/
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+.env
+.env.*
+
+# Derleme çıktıları (APK/AAB depoya konmaz, EAS/Releases üzerinden dağıtılır)
+*.apk
+*.aab
+build/
+coverage/
+
+# Yerel yedek dosyaları (görev programı içerir)
+nobet-takip-yedek-*.json
+
+# Ekran görüntüleri / yerel test çıktıları
+screenshots/
+*.log
+
+# Yapay zekâ asistanı ve editör yerel dosyaları
+AGENTS.md
+CLAUDE.md
+.claude/
+.vscode/
+.idea/
