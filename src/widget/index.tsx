@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 import { requestWidgetUpdate, type WidgetTaskHandler } from 'react-native-android-widget';
 import type { AppData } from '@/types';
 import { syncLiveShift } from '@/lib/liveSync';
+import type { WeatherNow } from '@/lib/weather';
+import { freshWeatherForWidget, readWeatherCache } from '@/lib/weatherCache';
 import { STORAGE_KEY } from '@/lib/storage';
 import { normalizeAppData } from '@/lib/validate';
 import { buildWidgetModel } from './model';
@@ -23,8 +25,8 @@ async function readData(): Promise<AppData | null> {
   }
 }
 
-function render(data: AppData | null) {
-  const model = data?.settings.onboardingDone || data?.pattern ? buildWidgetModel(data, new Date()) : null;
+function render(data: AppData | null, weather: WeatherNow | null = null) {
+  const model = data?.settings.onboardingDone || data?.pattern ? buildWidgetModel(data, new Date(), weather) : null;
   return <ShiftWidget model={model} />;
 }
 
@@ -32,7 +34,8 @@ function render(data: AppData | null) {
 export const widgetTaskHandler: WidgetTaskHandler = async ({ widgetAction, renderWidget }) => {
   if (widgetAction === 'WIDGET_DELETED' || widgetAction === 'WIDGET_CLICK') return;
   const data = await readData();
-  renderWidget(render(data));
+  const weather = data?.settings.weatherEnabled ? await freshWeatherForWidget() : null;
+  renderWidget(render(data, weather));
   // Periyodik güncellemede canlı bildirim listesini de ileri sarar (uygulama açılmasa bile)
   if (data) await syncLiveShift(data);
 };
@@ -40,7 +43,8 @@ export const widgetTaskHandler: WidgetTaskHandler = async ({ widgetAction, rende
 /** Uygulama içinden veri değişince widget'ı hemen yeniler. */
 export function updateWidget(data: AppData): void {
   if (Platform.OS !== 'android') return;
-  requestWidgetUpdate({ widgetName: WIDGET_NAME, renderWidget: () => render(data) }).catch((e) =>
-    console.warn('[NöbetTakip] Widget güncellenemedi:', e instanceof Error ? e.message : e),
-  );
+  requestWidgetUpdate({
+    widgetName: WIDGET_NAME,
+    renderWidget: async () => render(data, data.settings.weatherEnabled ? await readWeatherCache() : null),
+  }).catch((e) => console.warn('[NöbetTakip] Widget güncellenemedi:', e instanceof Error ? e.message : e));
 }

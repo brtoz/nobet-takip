@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { fetchWeather, type WeatherNow } from '@/lib/weather';
+import { saveWeatherCache } from '@/lib/weatherCache';
 
 const REFRESH_MS = 30 * 60 * 1000;
 
@@ -36,7 +37,10 @@ async function load(): Promise<WeatherNow | null> {
   } catch {
     // Yer adı alınamazsa yalnızca sıcaklık gösterilir
   }
-  return { ...w, place, fetchedAt: Date.now() };
+  const result = { ...w, place, fetchedAt: Date.now() };
+  // Widget aynı değeri gösterebilsin (yalnızca bu cihazda)
+  saveWeatherCache(result, latitude, longitude).catch(() => undefined);
+  return result;
 }
 
 function refresh(force = false) {

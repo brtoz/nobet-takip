@@ -12,6 +12,7 @@ import { confirmAction, showAlert } from '@/lib/dialog';
 import { patternName } from '@/lib/systems';
 import { useAppStore } from '@/store/AppStore';
 import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather';
+import { clearWeatherCache } from '@/lib/weatherCache';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { shiftColors, themes } from '@/theme/colors';
 import { SHIFT_TYPES, type ThemeName } from '@/types';
@@ -79,7 +80,10 @@ export default function SettingsScreen() {
     });
 
   const toggleWeather = async (v: boolean) => {
-    if (!v) return updateSettings({ weatherEnabled: false });
+    if (!v) {
+      clearWeatherCache().catch(() => undefined);
+      return updateSettings({ weatherEnabled: false });
+    }
     if (Platform.OS === 'web') return showAlert('Desteklenmiyor', 'Hava durumu yalnızca telefonda çalışır.');
     const ok = await requestWeatherPermission().catch(() => false);
     if (!ok) {

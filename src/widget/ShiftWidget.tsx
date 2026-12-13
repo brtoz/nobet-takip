@@ -1,8 +1,8 @@
 'use no memo';
 import React from 'react';
-import { FlexWidget, TextWidget } from 'react-native-android-widget';
+import { FlexWidget, ImageWidget, TextWidget } from 'react-native-android-widget';
 import type { ShiftType } from '@/types';
-import { shiftColors } from '@/theme/colors';
+import { dutyColors, shiftColors } from '@/theme/colors';
 import type { WidgetModel } from './model';
 
 type Hex = `#${string}`;
@@ -17,7 +17,10 @@ const dark = (t: ShiftType) => shiftColors[t].gradient[1] as Hex;
 /** Kısa takvim etiketi */
 const TAG: Record<ShiftType, string> = { NOBET: 'NÖB', GUNDUZ: 'GÜN', GECE: 'GEC', MESAI: 'MES', ISTIRAHAT: 'İST' };
 
-/** Ana ekran widget'ı: bugünün görevi, yarın ve 7 günlük renkli şerit. Dokununca uygulama açılır. */
+/**
+ * Ana ekran widget'ı: logo, tarih, sıcaklık ve konum; bugünün vardiyası, sıradaki görev (nizamiye,
+ * devriye, YKN) ya da yarın; 7 günlük renkli şerit. Dokununca uygulama açılır.
+ */
 export function ShiftWidget({ model }: { model: WidgetModel | null }) {
   const t = model?.today?.type ?? null;
   return (
@@ -33,12 +36,24 @@ export function ShiftWidget({ model }: { model: WidgetModel | null }) {
         justifyContent: 'space-between',
       }}
     >
-      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between' }}>
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', flexGap: 6 }}>
+        <ImageWidget image={require('../../assets/widget-logo.png')} imageWidth={18} imageHeight={18} radius={5} />
         <TextWidget
           text={model ? model.dateLabel : 'Nöbet Takip'}
           style={{ fontSize: 13, color: TEXT, fontWeight: 'bold' }}
         />
-        <TextWidget text={model?.systemName ?? ''} maxLines={1} truncate="END" style={{ fontSize: 11, color: MUTED }} />
+        <FlexWidget style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <TextWidget
+            text={model?.weather ?? model?.systemName ?? ''}
+            maxLines={1}
+            truncate="END"
+            style={{
+              fontSize: 11,
+              color: model?.weather ? TEXT : MUTED,
+              fontWeight: model?.weather ? 'bold' : 'normal',
+            }}
+          />
+        </FlexWidget>
       </FlexWidget>
 
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'center', flexGap: 10 }}>
@@ -60,11 +75,20 @@ export function ShiftWidget({ model }: { model: WidgetModel | null }) {
             maxLines={1}
             style={{ fontSize: 14, color: TEXT, fontWeight: 'bold' }}
           />
-          <TextWidget
-            text={model?.tomorrow ? `Yarın: ${label(model.tomorrow)}` : model?.today?.ongoing ? 'Devam ediyor' : ''}
-            maxLines={1}
-            style={{ fontSize: 12, color: model?.tomorrow ? main(model.tomorrow) : MUTED, fontWeight: 'bold' }}
-          />
+          {model?.duty ? (
+            <TextWidget
+              text={model.duty.text}
+              maxLines={1}
+              truncate="END"
+              style={{ fontSize: 12, color: dutyColors[model.duty.kind].main as Hex, fontWeight: 'bold' }}
+            />
+          ) : (
+            <TextWidget
+              text={model?.tomorrow ? `Yarın: ${label(model.tomorrow)}` : model?.today?.ongoing ? 'Devam ediyor' : ''}
+              maxLines={1}
+              style={{ fontSize: 12, color: model?.tomorrow ? main(model.tomorrow) : MUTED, fontWeight: 'bold' }}
+            />
+          )}
         </FlexWidget>
       </FlexWidget>
 

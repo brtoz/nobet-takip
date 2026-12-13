@@ -44,3 +44,22 @@ describe('widget modeli', () => {
     expect(m.week.every((d) => d.type === null)).toBe(true);
   });
 });
+
+describe('widget görev ve hava', () => {
+  test('48 saat içindeki görev ve sıcaklık/konum gösterilir', () => {
+    const d = dataWith('n-i-m', 0);
+    d.settings.weatherEnabled = true;
+    d.duties = [
+      { id: 'a', kind: 'YKN', start: '2026-12-14T13:00', end: '2026-12-14T15:00', createdAt: '' },
+      { id: 'b', kind: 'DEVRIYE', start: '2026-12-20T10:00', end: '2026-12-20T12:00', createdAt: '' },
+    ];
+    const w = { temperature: 4, code: 3, isDay: true, place: 'Merkez', fetchedAt: 0 };
+    const m = buildWidgetModel(d, new Date(2026, 11, 13, 14, 0), w);
+    expect(m.duty).toEqual({ kind: 'YKN', ongoing: false, text: 'YKN · Yarın 13:00–15:00' });
+    expect(m.weather).toBe('4° Merkez');
+    const m2 = buildWidgetModel(d, new Date(2026, 11, 14, 13, 30), w);
+    expect(m2.duty?.text).toBe("YKN sürüyor · 15:00'e kadar");
+    d.settings.weatherEnabled = false;
+    expect(buildWidgetModel(d, new Date(2026, 11, 13, 14, 0), w).weather).toBeNull();
+  });
+});
