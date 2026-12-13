@@ -1,0 +1,162 @@
+import type {
+  AppData,
+  Contact,
+  CustomReminder,
+  DayOverride,
+  RotationPattern,
+  Settings,
+  ShiftType,
+  ThemeName,
+} from '@/types';
+import { SHIFT_TYPES } from '@/types';
+import { isValidDateKey, isValidTime } from './date';
+import { SCHEMA_VERSION, defaultSettings } from './defaults';
+
+export class DataValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DataValidationError';
+  }
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isShiftType = (v: unknown): v is ShiftType =>
+  typeof v === 'string' && (SHIFT_TYPES as readonly string[]).includes(v);
+const THEMES: ThemeName[] = ['gece', 'amoled', 'derin'];
+
+function num(v: unknown, fallback: number, min: number, max: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
+}
+function bool(v: unknown, fallback: boolean): boolean {
+  return typeof v === 'boolean' ? v : fallback;
+}
+function str(v: unknown, fallback: string, max = 60): string {
+  return typeof v === 'string' ? v.slice(0, max) : fallback;
+}
+
+function normalizeSettings(raw: unknown): Settings {
+  const s = isObj(raw) ? raw : {};
+  const times = isObj(s.shiftTimes) ? s.shiftTimes : {};
+  const shiftTimes = { ...defaultSettings.shiftTimes };
+  for (const t of SHIFT_TYPES) {
+    const v = times[t];
+    if (isObj(v) && isValidTime(v.start) && isValidTime(v.end)) shiftTimes[t] = { start: v.start, end: v.end };
+  }
+  const n = isObj(s.notifications) ? s.notifications : {};
+  const d = defaultSettings.notifications;
+  return {
+    userName: str(s.userName, ''),
+    rank: str(s.rank, ''),
+    shiftTimes,
+    notifications: {
+      enabled: bool(n.enabled, d.enabled),
+      nobetBefore: bool(n.nobetBefore, d.nobetBefore),
+      nobetMinutes: num(n.nobetMinutes, d.nobetMinutes, 0, 24 * 60),
+      mesaiBefore: bool(n.mesaiBefore, d.mesaiBefore),
+      mesaiMinutes: num(n.mesaiMinutes, d.mesaiMinutes, 0, 24 * 60),
+      istirahatStart: bool(n.istirahatStart, d.istirahatStart),
+      customReminders: bool(n.customReminders, d.customReminders),
+    },
+    theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
+    haptics: bool(s.haptics, defaultSettings.haptics),
+  };
+}
+
+function normalizeOverride(key: string, v: unknown): DayOverride | null {
+  if (!isValidDateKey(key) || !isObj(v)) return null;
+  if (v.kind === 'cleared') return { kind: 'cleared', updatedAt: str(v.updatedAt, new Date().toISOString()) };
+  if (v.kind === 'shift' && isObj(v.entry)) {
+    const e = v.entry;
+    if (!isShiftType(e.type) || !isValidTime(e.start) || !isValidTime(e.end)) return null;
+    const now = new Date().toISOString();
+    return {
+      kind: 'shift',
+      entry: {
+        id: str(e.id, `e_${key}`),
+        date: key,
+        type: e.type,
+        start: e.start,
+        end: e.end,
+        note: typeof e.note === 'string' && e.note.trim() ? e.note.slice(0, 200) : undefined,
+        createdAt: str(e.createdAt, now),
+        updatedAt: str(e.updatedAt, now),
+      },
+    };
+  }
+  return null;
+}
+
+function normalizePattern(v: unknown): RotationPattern | null {
+  if (!isObj(v) || !isValidDateKey(v.startDate) || !Array.isArray(v.sequence)) return null;
+  const sequence = v.sequence.filter(isShiftType).slice(0, 60);
+  if (sequence.length === 0) return null;
+  return {
+    enabled: bool(v.enabled, true),
+    startDate: v.startDate,
+    sequence,
+    endDate: isValidDateKey(v.endDate) ? v.endDate : undefined,
+  };
+}
+
+function normalizeReminder(v: unknown): CustomReminder | null {
+  if (!isObj(v) || typeof v.at !== 'string' || Number.isNaN(Date.parse(v.at))) return null;
+  const title = str(v.title, '').trim();
+  if (!title) return null;
+  return {
+    id: str(v.id, `r_${Date.parse(v.at)}`),
+    title: title.slice(0, 80),
+    at: v.at,
+    enabled: bool(v.enabled, true),
+  };
+}
+
+function normalizeContact(v: unknown): Contact | null {
+  if (!isObj(v)) return null;
+  const name = str(v.name, '').trim();
+  const phone = str(v.phone, '', 30)
+    .replace(/[^\d+*#() -]/g, '')
+    .trim();
+  if (!name || !phone) return null;
+  return { id: str(v.id, `c_${name}`), name, role: str(v.role, '').trim(), phone };
+}
+
+/**
+ * Dışarıdan gelen veriyi (depolama veya yedek dosyası) doğrular ve güncel şemaya çevirir.
+ * Tamamen anlamsız veri için hata fırlatır; tek tek bozuk kayıtları atlar.
+ */
+export function normalizeAppData(raw: unknown): AppData {
+  if (!isObj(raw)) throw new DataValidationError('Veri bir JSON nesnesi değil.');
+  const version = typeof raw.schemaVersion === 'number' ? raw.schemaVersion : NaN;
+  if (!Number.isFinite(version))
+    throw new DataValidationError('Geçerli bir Nöbet Takip verisi değil (schemaVersion yok).');
+  if (version > SCHEMA_VERSION) {
+    throw new DataValidationError(
+      'Bu yedek uygulamanın daha yeni bir sürümüyle oluşturulmuş. Lütfen uygulamayı güncelleyin.',
+    );
+  }
+  // İleride: if (version < 2) raw = migrateV1toV2(raw)
+  const overrides: AppData['overrides'] = {};
+  if (isObj(raw.overrides)) {
+    for (const [k, v] of Object.entries(raw.overrides)) {
+      const o = normalizeOverride(k, v);
+      if (o) overrides[k] = o;
+    }
+  }
+  const reminders = Array.isArray(raw.reminders)
+    ? raw.reminders.map(normalizeReminder).filter((r): r is CustomReminder => r !== null)
+    : [];
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    settings: normalizeSettings(raw.settings),
+    overrides,
+    pattern: normalizePattern(raw.pattern),
+    reminders,
+    contacts: Array.isArray(raw.contacts)
+      ? raw.contacts
+          .map(normalizeContact)
+          .filter((x): x is Contact => x !== null)
+          .slice(0, 100)
+      : [],
+    updatedAt: str(raw.updatedAt, new Date().toISOString()),
+  };
+}

@@ -1,0 +1,107 @@
+/** Görev (vardiya) türleri. Kalıcı veride bu anahtarlar saklanır; değiştirmeyin. */
+export type ShiftType = 'NOBET' | 'MESAI' | 'ISTIRAHAT';
+
+export const SHIFT_TYPES: readonly ShiftType[] = ['NOBET', 'MESAI', 'ISTIRAHAT'] as const;
+
+/** "HH:mm" biçiminde yerel saat. */
+export type TimeString = string;
+
+/** "YYYY-MM-DD" biçiminde yerel tarih anahtarı. */
+export type DateKey = string;
+
+/** Bir görev türünün varsayılan saatleri (Ayarlar > Vardiya saatleri). */
+export interface ShiftTimes {
+  start: TimeString;
+  /** Bitiş başlangıçtan küçük veya eşitse görev ertesi güne taşar. */
+  end: TimeString;
+}
+
+/** Kullanıcının belirli bir güne elle atadığı görev. */
+export interface ShiftEntry {
+  id: string;
+  date: DateKey;
+  type: ShiftType;
+  start: TimeString;
+  end: TimeString;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Bir gün için elle yapılan değişiklik.
+ * - shift: o gün için açık görev (tekrarlayan düzeni ezer)
+ * - cleared: tekrarlayan düzenin o gün ürettiği görev silindi
+ */
+export type DayOverride = { kind: 'shift'; entry: ShiftEntry } | { kind: 'cleared'; updatedAt: string };
+
+/** Tekrarlayan görev düzeni: başlangıç gününden itibaren dizi döngüsel uygulanır. */
+export interface RotationPattern {
+  enabled: boolean;
+  startDate: DateKey;
+  /** Her eleman bir günü temsil eder. */
+  sequence: ShiftType[];
+  /** Belirtilirse bu tarihten sonra düzen uygulanmaz (dahil). */
+  endDate?: DateKey;
+}
+
+export interface CustomReminder {
+  id: string;
+  title: string;
+  /** ISO 8601 */
+  at: string;
+  enabled: boolean;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  role: string;
+  phone: string;
+}
+
+export interface NotificationSettings {
+  enabled: boolean;
+  nobetBefore: boolean;
+  nobetMinutes: number;
+  mesaiBefore: boolean;
+  mesaiMinutes: number;
+  istirahatStart: boolean;
+  customReminders: boolean;
+}
+
+export type ThemeName = 'gece' | 'amoled' | 'derin';
+
+export interface Settings {
+  userName: string;
+  rank: string;
+  shiftTimes: Record<ShiftType, ShiftTimes>;
+  notifications: NotificationSettings;
+  theme: ThemeName;
+  haptics: boolean;
+}
+
+/** Cihazda saklanan tüm veri. Bulut yedeklemesi için tek bir JSON belgesi olarak tasarlandı. */
+export interface AppData {
+  schemaVersion: number;
+  settings: Settings;
+  overrides: Record<DateKey, DayOverride>;
+  pattern: RotationPattern | null;
+  reminders: CustomReminder[];
+  contacts: Contact[];
+  /** Son değişiklik zamanı (ISO). Bulut senkronizasyonunda çakışma çözümü için. */
+  updatedAt: string;
+}
+
+/** Takvimde bir güne çözümlenmiş, gerçek tarih/saatli görev. */
+export interface ShiftOccurrence {
+  date: DateKey;
+  type: ShiftType;
+  start: Date;
+  end: Date;
+  startTime: TimeString;
+  endTime: TimeString;
+  source: 'manual' | 'pattern';
+  note?: string;
+  entryId?: string;
+}
