@@ -6,6 +6,8 @@ export const defaultSettings: Settings = {
   userName: '',
   shiftTimes: {
     NOBET: { start: '08:00', end: '08:00' },
+    GUNDUZ: { start: '08:00', end: '20:00' },
+    GECE: { start: '20:00', end: '08:00' },
     MESAI: { start: '08:00', end: '17:00' },
     ISTIRAHAT: { start: '08:00', end: '08:00' },
   },
@@ -21,6 +23,8 @@ export const defaultSettings: Settings = {
   theme: 'jandarma',
   haptics: true,
   screenProtection: true,
+  onboardingDone: false,
+  weatherEnabled: false,
 };
 
 export function createDefaultData(): AppData {

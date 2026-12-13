@@ -14,7 +14,7 @@ export const brand = {
 export interface ShiftPalette {
   label: string;
   short: string;
-  icon: 'shield-half' | 'briefcase' | 'moon';
+  icon: 'shield-half' | 'briefcase' | 'moon' | 'sunny' | 'bed';
   /** Ana renk */
   main: string;
   /** Açık ton (metin/ikon vurgusu) */
@@ -25,6 +25,8 @@ export interface ShiftPalette {
   soft: string;
   /** Kenarlık */
   border: string;
+  /** Açık temada metin/ikon için koyu ton */
+  ink: string;
 }
 
 export const shiftColors: Record<ShiftType, ShiftPalette> = {
@@ -37,6 +39,29 @@ export const shiftColors: Record<ShiftType, ShiftPalette> = {
     gradient: [brand.red, brand.redDark],
     soft: 'rgba(255,0,0,0.15)',
     border: 'rgba(255,60,60,0.5)',
+    ink: '#C81E1E',
+  },
+  GUNDUZ: {
+    label: 'GÜNDÜZ',
+    short: 'G',
+    icon: 'sunny',
+    main: '#F59E0B',
+    light: '#FCD27B',
+    gradient: ['#F59E0B', '#B45309'],
+    soft: 'rgba(245,158,11,0.15)',
+    border: 'rgba(245,158,11,0.5)',
+    ink: '#B45309',
+  },
+  GECE: {
+    label: 'GECE',
+    short: 'GC',
+    icon: 'moon',
+    main: '#8B5CF6',
+    light: '#C4B5FD',
+    gradient: ['#8B5CF6', '#4C1D95'],
+    soft: 'rgba(139,92,246,0.16)',
+    border: 'rgba(139,92,246,0.5)',
+    ink: '#6D28D9',
   },
   MESAI: {
     label: 'MESAİ',
@@ -47,22 +72,30 @@ export const shiftColors: Record<ShiftType, ShiftPalette> = {
     gradient: ['#3B82F6', '#1D3FA8'],
     soft: 'rgba(59,130,246,0.14)',
     border: 'rgba(59,130,246,0.45)',
+    ink: '#1D4ED8',
   },
   ISTIRAHAT: {
     label: 'İSTİRAHAT',
     short: 'İ',
-    icon: 'moon',
+    icon: 'bed',
     main: '#22C55E',
     light: '#7EE2A3',
     gradient: ['#22C55E', '#0F6B3A'],
     soft: 'rgba(34,197,94,0.14)',
     border: 'rgba(34,197,94,0.45)',
+    ink: '#15803D',
   },
 };
 
 export interface ThemeColors {
   name: ThemeName;
   label: string;
+  /** Kısa açıklama (tema seçicide) */
+  hint: string;
+  /** Koyu tema mı (durum çubuğu ve gezinme teması için) */
+  dark: boolean;
+  /** Takvimde boş gün zemini */
+  emptyCell: string;
   background: string;
   backgroundAlt: string;
   surface: string;
@@ -82,6 +115,8 @@ export interface ThemeColors {
 }
 
 const base = {
+  dark: true,
+  emptyCell: 'rgba(255,255,255,0.025)',
   text: '#F4F5FF',
   textMuted: '#A5A8D6',
   textFaint: '#62669C',
@@ -99,7 +134,8 @@ export const themes: Record<ThemeName, ThemeColors> = {
   jandarma: {
     ...base,
     name: 'jandarma',
-    label: 'Lacivert',
+    label: 'Kurumsal Lacivert',
+    hint: 'Varsayılan koyu lacivert',
     background: brand.navyDeep,
     backgroundAlt: '#08084A',
     surface: '#0B0B45',
@@ -107,10 +143,31 @@ export const themes: Record<ThemeName, ThemeColors> = {
     border: 'rgba(140,140,255,0.18)',
     tabBar: 'rgba(6,6,56,0.97)',
   },
+  gunduz: {
+    ...base,
+    name: 'gunduz',
+    label: 'Gündüz',
+    hint: 'Beyaz-gri açık tema, gün ışığında rahat okunur',
+    dark: false,
+    emptyCell: 'rgba(14,19,48,0.045)',
+    text: '#0E1330',
+    textMuted: '#4A5275',
+    textFaint: '#7A81A3',
+    accent: '#2B2BC0',
+    gold: '#B7791F',
+    danger: '#D92D20',
+    background: '#EEF1F7',
+    backgroundAlt: '#DCE2F0',
+    surface: '#FFFFFF',
+    surfaceHigh: '#E8ECF5',
+    border: 'rgba(14,19,48,0.11)',
+    tabBar: 'rgba(255,255,255,0.97)',
+  },
   gece: {
     ...base,
     name: 'gece',
-    label: 'Gece Laciverti',
+    label: 'Gece Mavisi',
+    hint: 'Daha yumuşak, gri-mavi tonlar',
     textMuted: '#9AA3C7',
     textFaint: '#5D6690',
     background: '#080D23',
@@ -123,7 +180,8 @@ export const themes: Record<ThemeName, ThemeColors> = {
   amoled: {
     ...base,
     name: 'amoled',
-    label: 'AMOLED Siyah',
+    label: 'Zifiri Siyah',
+    hint: 'AMOLED ekranda pil tasarrufu',
     background: '#000000',
     backgroundAlt: '#04041A',
     surface: '#0A0A1C',
@@ -132,3 +190,13 @@ export const themes: Record<ThemeName, ThemeColors> = {
     tabBar: 'rgba(4,4,16,0.97)',
   },
 };
+
+/** Temaya göre vardiya renkleri: açık temada pastel tonlar yerine koyu tonlar ve biraz daha belirgin zemin. */
+export function shiftPaletteFor(theme: ThemeColors): Record<ShiftType, ShiftPalette> {
+  if (theme.dark) return shiftColors;
+  const out = {} as Record<ShiftType, ShiftPalette>;
+  for (const [k, p] of Object.entries(shiftColors) as [ShiftType, ShiftPalette][]) {
+    out[k] = { ...p, light: p.ink, soft: p.soft.replace(/[\d.]+\)$/, '0.13)') };
+  }
+  return out;
+}

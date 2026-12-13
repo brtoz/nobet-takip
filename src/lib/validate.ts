@@ -13,7 +13,7 @@ export class DataValidationError extends Error {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isShiftType = (v: unknown): v is ShiftType =>
   typeof v === 'string' && (SHIFT_TYPES as readonly string[]).includes(v);
-const THEMES: ThemeName[] = ['jandarma', 'gece', 'amoled'];
+const THEMES: ThemeName[] = ['jandarma', 'gunduz', 'gece', 'amoled'];
 
 function num(v: unknown, fallback: number, min: number, max: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : fallback;
@@ -25,7 +25,7 @@ function str(v: unknown, fallback: string, max = 60): string {
   return typeof v === 'string' ? v.slice(0, max) : fallback;
 }
 
-function normalizeSettings(raw: unknown): Settings {
+function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
   const s = isObj(raw) ? raw : {};
   const times = isObj(s.shiftTimes) ? s.shiftTimes : {};
   const shiftTimes = { ...defaultSettings.shiftTimes };
@@ -50,6 +50,9 @@ function normalizeSettings(raw: unknown): Settings {
     theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
     haptics: bool(s.haptics, defaultSettings.haptics),
     screenProtection: bool(s.screenProtection, defaultSettings.screenProtection),
+    // Eski sürümden gelen ve zaten takvimi dolu kullanıcıya kurulum sihirbazı tekrar gösterilmez
+    onboardingDone: bool(s.onboardingDone, hasSchedule),
+    weatherEnabled: bool(s.weatherEnabled, defaultSettings.weatherEnabled),
   };
 }
 
@@ -85,6 +88,7 @@ function normalizePattern(v: unknown): RotationPattern | null {
     startDate: v.startDate,
     sequence,
     endDate: isValidDateKey(v.endDate) ? v.endDate : undefined,
+    systemId: typeof v.systemId === 'string' && v.systemId ? v.systemId.slice(0, 40) : undefined,
   };
 }
 
@@ -128,11 +132,13 @@ export function normalizeAppData(raw: unknown): AppData {
   const reminders = Array.isArray(raw.reminders)
     ? raw.reminders.map(normalizeReminder).filter((r): r is CustomReminder => r !== null)
     : [];
+  const pattern = normalizePattern(raw.pattern);
+  const hasSchedule = pattern !== null || Object.keys(overrides).length > 0;
   return {
     schemaVersion: SCHEMA_VERSION,
-    settings: normalizeSettings(raw.settings),
+    settings: normalizeSettings(raw.settings, hasSchedule),
     overrides,
-    pattern: normalizePattern(raw.pattern),
+    pattern,
     reminders,
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
   };

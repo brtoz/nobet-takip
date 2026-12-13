@@ -128,7 +128,8 @@ describe('aylık istatistik', () => {
     const s = monthStats(d, 2026, 11, new Date(2026, 11, 13, 10));
     expect(s.totalDays).toBe(31);
     expect(s.elapsedDays).toBe(13);
-    expect(s.counts).toEqual({ NOBET: 11, ISTIRAHAT: 10, MESAI: 10 });
+    expect(s.counts).toEqual({ NOBET: 11, GUNDUZ: 0, GECE: 0, ISTIRAHAT: 10, MESAI: 10 });
+    expect(s.elapsedCounts.NOBET + s.elapsedCounts.MESAI + s.elapsedCounts.ISTIRAHAT).toBe(13);
     expect(s.hours.NOBET).toBe(11 * 24);
     expect(s.hours.MESAI).toBe(10 * 9);
     expect(s.assignedDays).toBe(31);

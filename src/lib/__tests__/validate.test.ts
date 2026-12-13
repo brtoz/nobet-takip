@@ -60,6 +60,23 @@ describe('veri doğrulama', () => {
     expect((d.settings as Record<string, unknown>).screenProtection).toBe(true);
   });
 
+  test('kurulum ve hava durumu alanları: eski veride takvim varsa kurulum tamamlanmış sayılır', () => {
+    const withPattern = normalizeAppData({
+      schemaVersion: 1,
+      settings: { theme: 'gunduz' },
+      pattern: { enabled: true, startDate: '2026-01-01', sequence: ['NOBET', 'GECE', 'XX'], systemId: '24-48' },
+    });
+    expect(withPattern.settings.onboardingDone).toBe(true);
+    expect(withPattern.settings.weatherEnabled).toBe(false);
+    expect(withPattern.settings.theme).toBe('gunduz');
+    expect(withPattern.pattern?.sequence).toEqual(['NOBET', 'GECE']);
+    expect(withPattern.pattern?.systemId).toBe('24-48');
+    expect(normalizeAppData({ schemaVersion: 1 }).settings.onboardingDone).toBe(false);
+    expect(normalizeAppData({ schemaVersion: 1, settings: { onboardingDone: true } }).settings.onboardingDone).toBe(
+      true,
+    );
+  });
+
   test('geçersiz/yeni sürüm veri hata verir', () => {
     expect(() => normalizeAppData(null)).toThrow(DataValidationError);
     expect(() => normalizeAppData({})).toThrow(DataValidationError);

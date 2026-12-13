@@ -1,4 +1,5 @@
 import type { AppData, DateKey, RotationPattern, ShiftOccurrence, ShiftTimes, ShiftType, TimeString } from '@/types';
+import { SHIFT_TYPES } from '@/types';
 import { addDays, atTime, diffDays, parseTime, toDateKey } from './date';
 
 /** Bitiş saati başlangıca eşit/küçükse görev ertesi gün biter (ör. 08:00-08:00 = 24 saat). */
@@ -88,6 +89,8 @@ export function nextOccurrence(list: ShiftOccurrence[], now: Date, type?: ShiftT
 
 export interface MonthStats {
   counts: Record<ShiftType, number>;
+  /** Bugüne kadar (bugün dahil) gerçekleşen görev sayısı */
+  elapsedCounts: Record<ShiftType, number>;
   hours: Record<ShiftType, number>;
   totalDays: number;
   elapsedDays: number;
@@ -97,11 +100,15 @@ export interface MonthStats {
 export function monthStats(data: ScheduleSource, year: number, month0: number, today: Date): MonthStats {
   const first = toDateKey(new Date(year, month0, 1));
   const totalDays = new Date(year, month0 + 1, 0).getDate();
-  const counts: Record<ShiftType, number> = { NOBET: 0, MESAI: 0, ISTIRAHAT: 0 };
-  const hours: Record<ShiftType, number> = { NOBET: 0, MESAI: 0, ISTIRAHAT: 0 };
+  const zero = () => Object.fromEntries(SHIFT_TYPES.map((t) => [t, 0])) as Record<ShiftType, number>;
+  const counts = zero();
+  const elapsedCounts = zero();
+  const hours = zero();
+  const todayKey = toDateKey(today);
   let assigned = 0;
   for (const o of occurrencesInRange(data, first, totalDays)) {
     counts[o.type]++;
+    if (o.date <= todayKey) elapsedCounts[o.type]++;
     hours[o.type] += (o.end.getTime() - o.start.getTime()) / 3_600_000;
     assigned++;
   }
@@ -111,7 +118,7 @@ export function monthStats(data: ScheduleSource, year: number, month0: number, t
   if (year < ty || (year === ty && month0 < tm)) elapsedDays = totalDays;
   else if (year === ty && month0 === tm) elapsedDays = today.getDate();
   else elapsedDays = 0;
-  return { counts, hours, totalDays, elapsedDays, assignedDays: assigned };
+  return { counts, elapsedCounts, hours, totalDays, elapsedDays, assignedDays: assigned };
 }
 
 export type RepeatMode = 'none' | 'daily' | 'every2' | 'every3' | 'weekly';

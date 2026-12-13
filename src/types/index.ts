@@ -1,7 +1,7 @@
 /** Görev (vardiya) türleri. Kalıcı veride bu anahtarlar saklanır; değiştirmeyin. */
-export type ShiftType = 'NOBET' | 'MESAI' | 'ISTIRAHAT';
+export type ShiftType = 'NOBET' | 'GUNDUZ' | 'GECE' | 'MESAI' | 'ISTIRAHAT';
 
-export const SHIFT_TYPES: readonly ShiftType[] = ['NOBET', 'MESAI', 'ISTIRAHAT'] as const;
+export const SHIFT_TYPES: readonly ShiftType[] = ['NOBET', 'GUNDUZ', 'GECE', 'MESAI', 'ISTIRAHAT'] as const;
 
 /** "HH:mm" biçiminde yerel saat. */
 export type TimeString = string;
@@ -42,6 +42,8 @@ export interface RotationPattern {
   sequence: ShiftType[];
   /** Belirtilirse bu tarihten sonra düzen uygulanmaz (dahil). */
   endDate?: DateKey;
+  /** Kurulumda seçilen hazır sistemin kimliği (bkz. lib/systems); elle kurulan döngüde 'ozel'. */
+  systemId?: string;
 }
 
 export interface CustomReminder {
@@ -62,7 +64,7 @@ export interface NotificationSettings {
   customReminders: boolean;
 }
 
-export type ThemeName = 'jandarma' | 'gece' | 'amoled';
+export type ThemeName = 'jandarma' | 'gunduz' | 'gece' | 'amoled';
 
 export interface Settings {
   /** Yalnızca karşılama mesajında görünen takma ad (gerçek kimlik/rütbe saklanmaz). */
@@ -73,6 +75,10 @@ export interface Settings {
   haptics: boolean;
   /** Ekran görüntüsü/kaydı ve son uygulamalar önizlemesini engeller (Android FLAG_SECURE). */
   screenProtection: boolean;
+  /** İlk açılış kurulum sihirbazı tamamlandı mı */
+  onboardingDone: boolean;
+  /** Durum kartında konuma göre hava durumu gösterilsin mi (konum kaydedilmez) */
+  weatherEnabled: boolean;
 }
 
 /** Cihazda saklanan tüm veri. Bulut yedeklemesi için tek bir JSON belgesi olarak tasarlandı. */

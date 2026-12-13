@@ -76,18 +76,20 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
         at: new Date(o.start.getTime() - n.nobetMinutes * 60000),
       });
     }
-    if (o.type === 'MESAI' && n.mesaiBefore) {
+    if ((o.type === 'MESAI' || o.type === 'GUNDUZ' || o.type === 'GECE') && n.mesaiBefore) {
+      const what = o.type === 'MESAI' ? 'mesainiz' : `${label.toLocaleLowerCase('tr-TR')} vardiyanız`;
+      const emoji = o.type === 'MESAI' ? '💼' : o.type === 'GUNDUZ' ? '☀️' : '🌙';
       plan.push({
         id: `mesai-${o.date}`,
-        title: `💼 ${label} yaklaşıyor`,
-        body: `${n.mesaiMinutes > 0 ? `${formatDurationHuman(n.mesaiMinutes)} sonra` : 'Şimdi'} mesainiz başlıyor: ${describe(o)}`,
+        title: `${emoji} ${label} yaklaşıyor`,
+        body: `${n.mesaiMinutes > 0 ? `${formatDurationHuman(n.mesaiMinutes)} sonra` : 'Şimdi'} ${what} başlıyor: ${describe(o)}`,
         at: new Date(o.start.getTime() - n.mesaiMinutes * 60000),
       });
     }
     if (o.type === 'ISTIRAHAT' && n.istirahatStart) {
       plan.push({
         id: `istirahat-${o.date}`,
-        title: `🌙 ${label} başladı`,
+        title: `🛏️ ${label} başladı`,
         body: `İyi dinlenmeler! İstirahatiniz ${formatClock(o.end)} saatine kadar sürecek.`,
         at: o.start,
       });
