@@ -10,6 +10,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.3',
+    date: 'Aralık 2026',
+    notes: [
+      'Bildirimler alarm saati kesinliğinde, doğrudan telefonun alarm sistemiyle kurulur',
+      'Bildirim tarzları: Standart, Alarm (susturana kadar çalar), Sessiz; nöbet için ayrı seçim',
+      'Her bildirim türünün kendi rengi, simgesi ve titreşim deseni; akıllı saat/bileklik dostu başlıklar',
+      'Zaman testi ve otomatik başlatma (Xiaomi) ayarı',
+      'Titreşim, sistemin dokunma titreşimi kapalı olsa da çalışır',
+      'Yeni, animasyonsuz tarih seçici (vardiya renkleriyle); saat seçicide animasyon yok',
+      'Widget: yeni logo, sıcaklık ve konum, sıradaki görev (nizamiye, devriye, YKN)',
+    ],
+  },
+  {
     version: '1.0.2',
     date: 'Aralık 2026',
     notes: [
