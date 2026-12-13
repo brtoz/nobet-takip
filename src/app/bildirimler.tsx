@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -9,16 +9,19 @@ import { DateField } from '@/components/DateField';
 import { IconButton } from '@/components/IconButton';
 import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
-import { SettingGroup, SwitchRow } from '@/components/SettingRow';
+import { NavRow, SettingGroup, SwitchRow } from '@/components/SettingRow';
 import { TextField } from '@/components/TextField';
 import { TimeField } from '@/components/TimeField';
 import { atTime, formatClock, formatShortDate, toDateKey } from '@/lib/date';
 import { createId } from '@/lib/id';
-import { requestPermission, sendTestNotification } from '@/lib/notifications';
+import { openBatteryOptimization } from '@/lib/deviceSettings';
+import { canPostPromoted, liveUpdatesSupported, openLiveSettings } from '@/lib/liveSync';
+import { exactAlarmAllowed, requestExactAlarm, requestPermission, sendTestNotification } from '@/lib/notifications';
 import { showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useNow } from '@/hooks/useNow';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { dutyColors } from '@/theme/colors';
 import type { NotificationSettings } from '@/types';
 import { font, spacing } from '@/theme';
 
@@ -39,6 +42,24 @@ export default function NotificationsScreen() {
   const now = useNow(60_000);
   const nowMs = now.getTime();
   const [time, setTime] = useState(() => `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`);
+
+  const isAndroid = Platform.OS === 'android';
+  const [exactOk, setExactOk] = useState(true);
+  const [promotedOk, setPromotedOk] = useState(() => !isAndroid || canPostPromoted());
+  const refreshStatus = useCallback(() => {
+    if (!isAndroid) return;
+    exactAlarmAllowed().then((ok) => {
+      setExactOk(ok);
+      setPromotedOk(canPostPromoted());
+    });
+  }, [isAndroid]);
+  useEffect(() => {
+    refreshStatus();
+    // Kullanıcı sistem ayarlarından döndüğünde durumu tazele
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && refreshStatus());
+    return () => sub.remove();
+  }, [refreshStatus]);
+  const liveSupported = isAndroid && liveUpdatesSupported();
 
   const toggleMaster = async (v: boolean) => {
     if (v && Platform.OS !== 'web') {
@@ -154,6 +175,93 @@ export default function NotificationsScreen() {
           last
         />
       </SettingGroup>
+
+      <SettingGroup title="Yapıştırılan görevler">
+        <SwitchRow
+          icon="clipboard"
+          iconColor={dutyColors.DEVRIYE.main}
+          title="Görev öncesi hatırlat"
+          subtitle="Nizamiye, devriye ve YKN görevleri"
+          disabled={!n.enabled}
+          value={n.dutyBefore}
+          onValueChange={(v) => set({ dutyBefore: v })}
+          last={!(n.dutyBefore && n.enabled)}
+        />
+        {n.dutyBefore && n.enabled && (
+          <View style={styles.lead}>
+            <ChipSelect<number>
+              value={n.dutyMinutes}
+              onChange={(v) => set({ dutyMinutes: v })}
+              options={LEAD_OPTIONS}
+              accent={dutyColors.DEVRIYE.main}
+            />
+          </View>
+        )}
+      </SettingGroup>
+
+      {isAndroid && (
+        <SettingGroup title="Zamanında teslim">
+          <SwitchRow
+            icon="timer"
+            iconColor="#22C55E"
+            title="Tam zamanında gönder"
+            subtitle="Alarm saati gibi planlanır; telefon uyku modundayken bile gecikmez"
+            disabled={!n.enabled}
+            value={n.exactDelivery}
+            onValueChange={(v) => set({ exactDelivery: v })}
+          />
+          {n.exactDelivery && !exactOk && (
+            <NavRow
+              icon="alert-circle"
+              iconColor={c.danger}
+              title="Alarm izni kapalı"
+              subtitle="Dokunun ve “Alarmlar ve hatırlatıcılar” iznini açın"
+              onPress={() => requestExactAlarm().then(refreshStatus)}
+            />
+          )}
+          <NavRow
+            icon="battery-charging"
+            iconColor="#F59E0B"
+            title="Pil kısıtlamasını kaldır"
+            subtitle="Xiaomi, Samsung gibi cihazlarda geç gelen bildirimleri önler"
+            onPress={() =>
+              openBatteryOptimization().catch(() =>
+                showAlert('Açılamadı', 'Ayarlar > Uygulamalar > Nöbet Takip > Pil bölümünden “Kısıtlama yok” seçin.'),
+              )
+            }
+            last
+          />
+        </SettingGroup>
+      )}
+
+      {isAndroid && (
+        <SettingGroup title="Canlı bildirim">
+          <SwitchRow
+            icon="radio-button-on"
+            iconColor="#EF4444"
+            title="Devam eden görevi göster"
+            subtitle={
+              liveSupported
+                ? 'Vardiya/görev sürerken üst çubukta (kamera yanında) kalan süre görünür'
+                : 'Bildirim alanında kalan süre görünür. Üst çubuk çipi Android 16 ve üstünde çalışır'
+            }
+            disabled={!n.enabled}
+            value={n.liveNotification}
+            onValueChange={(v) => set({ liveNotification: v })}
+            last={!(liveSupported && n.liveNotification)}
+          />
+          {liveSupported && n.liveNotification && (
+            <NavRow
+              icon={promotedOk ? 'checkmark-circle' : 'alert-circle'}
+              iconColor={promotedOk ? '#22C55E' : c.danger}
+              title={promotedOk ? 'Canlı güncellemeler açık' : 'Canlı güncellemeler kapalı'}
+              subtitle="Sistem ayarlarında “Canlı güncellemeler / öne çıkarılan bildirimler”"
+              onPress={openLiveSettings}
+              last
+            />
+          )}
+        </SettingGroup>
+      )}
 
       <Card style={{ gap: spacing.md }}>
         <Text style={[font.heading, { color: c.text }]}>Yeni özel hatırlatma</Text>

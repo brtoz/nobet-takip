@@ -2,8 +2,10 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { AppData, ShiftOccurrence } from '@/types';
-import { shiftColors } from '@/theme/colors';
+import { dutyColors, shiftColors } from '@/theme/colors';
 import { formatClock, formatDurationHuman, toDateKey } from './date';
+import { fromLocalIso } from './duties';
+import { syncLiveShift } from './liveSync';
 import { occurrencesInRange } from './schedule';
 
 const CHANNEL_ID = 'vardiya';
@@ -95,6 +97,18 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
       });
     }
   }
+  if (n.dutyBefore) {
+    for (const d of data.duties) {
+      const start = fromLocalIso(d.start);
+      const c = dutyColors[d.kind];
+      plan.push({
+        id: `gorev-${d.id}`,
+        title: `📋 ${c.label} yaklaşıyor`,
+        body: `${n.dutyMinutes > 0 ? `${formatDurationHuman(n.dutyMinutes)} sonra` : 'Şimdi'} göreviniz başlıyor: ${formatClock(start)} – ${formatClock(fromLocalIso(d.end))}`,
+        at: new Date(start.getTime() - n.dutyMinutes * 60000),
+      });
+    }
+  }
   if (n.customReminders) {
     for (const r of data.reminders) {
       if (!r.enabled) continue;
@@ -113,20 +127,55 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
  */
 export async function rescheduleAll(data: AppData): Promise<number> {
   if (!notificationsSupported) return 0;
+  await syncLiveShift(data);
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!data.settings.notifications.enabled) return 0;
   const perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) return 0;
   await ensureChannel();
   const plan = planNotifications(data, new Date());
+  // Tam zamanlı alarm izni yoksa Android bildirimi dakikalarca geciktirebilir (Doze / pil tasarrufu)
+  const exact = data.settings.notifications.exactDelivery && (await exactAlarmAllowed());
   for (const p of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: p.id,
-      content: { title: p.title, body: p.body, sound: 'default' },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL_ID },
+      content: {
+        title: p.title,
+        body: p.body,
+        sound: 'default',
+        priority: Notifications.AndroidNotificationPriority.MAX,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: p.at,
+        channelId: CHANNEL_ID,
+        ...(Platform.OS === 'android' ? { delivery: exact ? ('alarmClock' as const) : ('bestEffort' as const) } : {}),
+      },
     });
   }
   return plan.length;
+}
+
+/** Android 12+ tam zamanlı alarm izni (Android 13+ USE_EXACT_ALARM ile otomatik verilir). */
+export async function exactAlarmAllowed(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const r = await Notifications.getExactAlarmPermissionsAsync();
+    return r.granted;
+  } catch {
+    return false;
+  }
+}
+
+/** İzin verilmemişse sistemin "Alarmlar ve hatırlatıcılar" ekranını açar. */
+export async function requestExactAlarm(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const r = await Notifications.requestExactAlarmPermissionsAsync();
+    return r.granted;
+  } catch {
+    return false;
+  }
 }
 
 export async function sendTestNotification(): Promise<void> {

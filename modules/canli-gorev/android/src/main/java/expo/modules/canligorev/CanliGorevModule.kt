@@ -1,0 +1,67 @@
+package expo.modules.canligorev
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+/**
+ * Devam eden görev için kalıcı "canlı" bildirim.
+ * Android 16+ cihazlarda bildirim "Canlı Güncelleme" (promoted ongoing) olarak istenir ve
+ * durum çubuğunda / kamera bölmesi yanındaki alanda görünebilir.
+ */
+class CanliGorevModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext ?: throw IllegalStateException("React context yok")
+
+  override fun definition() = ModuleDefinition {
+    Name("CanliGorev")
+
+    /** Android 16 (API 36) ve üstü: Canlı Güncelleme desteği */
+    Function("supportsLiveUpdates") { Build.VERSION.SDK_INT >= 36 }
+
+    /** Kullanıcı canlı güncellemeleri bu uygulama için kapatmadıysa true */
+    Function("canPostPromoted") {
+      if (Build.VERSION.SDK_INT >= 36) {
+        context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+      } else {
+        false
+      }
+    }
+
+    /** Görev listesini kaydeder, başlangıç alarmlarını kurar ve şu an süren görev varsa bildirimi gösterir. */
+    AsyncFunction("setSchedule") { itemsJson: String ->
+      LiveShiftStore.save(context, itemsJson)
+      LiveShiftScheduler.rescheduleAll(context)
+    }
+
+    AsyncFunction("clear") {
+      LiveShiftStore.save(context, "[]")
+      LiveShiftScheduler.rescheduleAll(context)
+    }
+
+    /** Canlı güncelleme ayar sayfası (Android 16+), yoksa uygulamanın bildirim ayarları */
+    Function("openSettings") {
+      val intent = if (Build.VERSION.SDK_INT >= 36) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+          .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+      } else {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+          .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+      }
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        context.startActivity(intent)
+      } catch (e: Exception) {
+        context.startActivity(
+          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+      }
+    }
+  }
+}

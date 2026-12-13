@@ -4,6 +4,7 @@ import React from 'react';
 import { Platform } from 'react-native';
 import { requestWidgetUpdate, type WidgetTaskHandler } from 'react-native-android-widget';
 import type { AppData } from '@/types';
+import { syncLiveShift } from '@/lib/liveSync';
 import { STORAGE_KEY } from '@/lib/storage';
 import { normalizeAppData } from '@/lib/validate';
 import { buildWidgetModel } from './model';
@@ -30,7 +31,10 @@ function render(data: AppData | null) {
 /** Widget eklendiğinde, periyodik güncellemede ve boyut değişiminde çalışır (uygulama kapalıyken de). */
 export const widgetTaskHandler: WidgetTaskHandler = async ({ widgetAction, renderWidget }) => {
   if (widgetAction === 'WIDGET_DELETED' || widgetAction === 'WIDGET_CLICK') return;
-  renderWidget(render(await readData()));
+  const data = await readData();
+  renderWidget(render(data));
+  // Periyodik güncellemede canlı bildirim listesini de ileri sarar (uygulama açılmasa bile)
+  if (data) await syncLiveShift(data);
 };
 
 /** Uygulama içinden veri değişince widget'ı hemen yeniler. */
