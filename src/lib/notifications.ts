@@ -1,0 +1,136 @@
+import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
+import { Platform } from 'react-native';
+import type { AppData, ShiftOccurrence } from '@/types';
+import { shiftColors } from '@/theme/colors';
+import { formatClock, formatDurationHuman, toDateKey } from './date';
+import { occurrencesInRange } from './schedule';
+
+const CHANNEL_ID = 'vardiya';
+/** Android tek uygulama için zamanlanmış alarm sayısını sınırlar; güvenli pencere. */
+const DAYS_AHEAD = 21;
+const MAX_SCHEDULED = 60;
+
+export const notificationsSupported = Platform.OS !== 'web';
+
+export function configureNotificationHandler(): void {
+  if (!notificationsSupported) return;
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+export async function ensureChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: 'Vardiya hatırlatmaları',
+    importance: AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 200, 250],
+    lightColor: '#E5484D',
+  });
+}
+
+/** İzin durumunu döner; gerekiyorsa ister. */
+export async function requestPermission(): Promise<boolean> {
+  if (!notificationsSupported) return false;
+  await ensureChannel();
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return true;
+  if (!current.canAskAgain) return false;
+  const req = await Notifications.requestPermissionsAsync();
+  return req.granted;
+}
+
+export interface PlannedNotification {
+  id: string;
+  title: string;
+  body: string;
+  at: Date;
+}
+
+/** Saf fonksiyon: hangi bildirimlerin ne zaman gönderileceğini hesaplar (test edilebilir). */
+export function planNotifications(data: AppData, now: Date): PlannedNotification[] {
+  const n = data.settings.notifications;
+  if (!n.enabled) return [];
+  const plan: PlannedNotification[] = [];
+  const from = toDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const list = occurrencesInRange(data, from, DAYS_AHEAD + 1);
+
+  const describe = (o: ShiftOccurrence) =>
+    `${formatClock(o.start)} – ${formatClock(o.end)} (${formatDurationHuman(Math.round((o.end.getTime() - o.start.getTime()) / 60000))})`;
+
+  for (const o of list) {
+    const label = shiftColors[o.type].label;
+    if (o.type === 'NOBET' && n.nobetBefore) {
+      plan.push({
+        id: `nobet-${o.date}`,
+        title: `🛡️ ${label} yaklaşıyor`,
+        body: `${n.nobetMinutes > 0 ? `${formatDurationHuman(n.nobetMinutes)} sonra` : 'Şimdi'} nöbetiniz başlıyor: ${describe(o)}`,
+        at: new Date(o.start.getTime() - n.nobetMinutes * 60000),
+      });
+    }
+    if (o.type === 'MESAI' && n.mesaiBefore) {
+      plan.push({
+        id: `mesai-${o.date}`,
+        title: `💼 ${label} yaklaşıyor`,
+        body: `${n.mesaiMinutes > 0 ? `${formatDurationHuman(n.mesaiMinutes)} sonra` : 'Şimdi'} mesainiz başlıyor: ${describe(o)}`,
+        at: new Date(o.start.getTime() - n.mesaiMinutes * 60000),
+      });
+    }
+    if (o.type === 'ISTIRAHAT' && n.istirahatStart) {
+      plan.push({
+        id: `istirahat-${o.date}`,
+        title: `🌙 ${label} başladı`,
+        body: `İyi dinlenmeler! İstirahatiniz ${formatClock(o.end)} saatine kadar sürecek.`,
+        at: o.start,
+      });
+    }
+  }
+  if (n.customReminders) {
+    for (const r of data.reminders) {
+      if (!r.enabled) continue;
+      plan.push({ id: `ozel-${r.id}`, title: '⏰ Hatırlatma', body: r.title, at: new Date(r.at) });
+    }
+  }
+  return plan
+    .filter((p) => p.at.getTime() > now.getTime() + 5000)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, MAX_SCHEDULED);
+}
+
+/**
+ * Tüm bildirimleri yeniden planlar. Hata fırlatabilir; çağıran taraf kullanıcıya göstermeli.
+ * Döndürülen sayı planlanan bildirim adedidir.
+ */
+export async function rescheduleAll(data: AppData): Promise<number> {
+  if (!notificationsSupported) return 0;
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (!data.settings.notifications.enabled) return 0;
+  const perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted) return 0;
+  await ensureChannel();
+  const plan = planNotifications(data, new Date());
+  for (const p of plan) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: p.id,
+      content: { title: p.title, body: p.body, sound: 'default' },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL_ID },
+    });
+  }
+  return plan.length;
+}
+
+export async function sendTestNotification(): Promise<void> {
+  if (!notificationsSupported) throw new Error('Bildirimler yalnızca mobil cihazda desteklenir.');
+  const ok = await requestPermission();
+  if (!ok) throw new Error('Bildirim izni verilmedi. Telefon ayarlarından izin verebilirsiniz.');
+  await Notifications.scheduleNotificationAsync({
+    content: { title: '✅ Nöbet Takip', body: 'Bildirimler sorunsuz çalışıyor.', sound: 'default' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CHANNEL_ID },
+  });
+}
