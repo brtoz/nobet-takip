@@ -35,10 +35,10 @@ const isRain = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82);
 export function weatherTip(temperature: number, code: number): string {
   let wear: string;
   if (temperature <= -5) wear = 'Dondurucu soğuk! Bere, boyunluk, eldiven, termal içlik ve parkanı giy.';
-  else if (temperature <= 0) wear = 'Ayaz kesiyor! Bere, boyunluk, eldiven ve termal içlik giy.';
-  else if (temperature <= 5) wear = 'Hava çok soğuk; içlik, bere ve eldiven giy, montunu al.';
-  else if (temperature <= 10) wear = 'Hava soğuk; içlik giy, kalın mont ve boyunluk al.';
-  else if (temperature <= 16) wear = 'Serin bir gün; üstüne polar ya da ince mont al.';
+  else if (temperature <= 0) wear = 'Ayaz kesiyor! Bere, boyunluk, eldiven, termal içlik ve parkanı giy.';
+  else if (temperature <= 5) wear = 'Hava çok soğuk; içlik, bere ve eldiven giy, parkanı al.';
+  else if (temperature <= 10) wear = 'Hava soğuk; içlik giy, parkanı ve boyunluğunu al.';
+  else if (temperature <= 16) wear = 'Serin bir gün; üstüne polarını al, akşama parkanı yanına al.';
   else if (temperature <= 24) wear = 'Hava ılıman; rahat bir gün.';
   else if (temperature <= 31) wear = 'Hava sıcak; bol su iç, ince giyin.';
   else wear = 'Çok sıcak! Bol su iç, güneşten korun, şapka tak.';
