@@ -12,9 +12,10 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Hazır sistemler:** Nöbet–İstirahat–Mesai, 24/48, 24/72, 12/36, 2 Gündüz 2 Gece 2 İstirahat ve daha fazlası; ya da kendi döngünüz.
 - **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu.
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
+- **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın ve önümüzdeki 7 gün; uygulamayı açmadan görünür.
-- **Hatırlatmalar:** Görev öncesi ve istirahat bildirimleri, kişisel hatırlatmalar.
-- **Temalar:** Kurumsal Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
+- **Hatırlatmalar:** Alarm hassasiyetinde, gecikmeden gelen görev öncesi bildirimler; Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
+- **Temalar:** Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
 - **Gizlilik:** Veriler yalnızca cihazda; reklam yok, hesap yok, ekran görüntüsü engeli.
 
 ### Hesaplama kuralları
@@ -39,6 +40,7 @@ src/
 │   ├── duzen.tsx            # Döngüyü elle düzenleme
 │   ├── saatler.tsx          # Varsayılan vardiya saatleri
 │   ├── bildirimler.tsx      # Bildirim ayarları ve özel hatırlatmalar
+│   ├── gorev-ekle.tsx       # Görev mesajı yapıştırma ve çözümleme
 │   └── hakkinda.tsx
 ├── components/              # Ortak, yeniden kullanılabilir arayüz bileşenleri
 ├── hooks/                   # useNow (pil dostu zamanlayıcı), useSchedule, useTheme…
@@ -50,12 +52,16 @@ src/
 │   ├── validate.ts          # Şema doğrulama ve sürüm geçişi
 │   ├── storage.ts           # AsyncStorage
 │   ├── backup.ts            # JSON yedek
+│   ├── duties.ts            # Görev mesajı çözümleme (tür + tarih/saat)
+│   ├── liveShift.ts         # Canlı bildirim listesi
+│   ├── changelog.ts         # Sürüm notları
 │   ├── notifications.ts     # Bildirim planlama
 │   └── __tests__/           # Birim testleri
 ├── widget/                  # Android ana ekran widget'ı (react-native-android-widget)
 ├── store/AppStore.tsx       # Uygulama durumu (useReducer + kalıcılık)
 ├── theme/                   # Renkler, tipografi, boşluklar — tek merkezden
 └── types/                   # TypeScript tipleri
+modules/canli-gorev/         # Yerel Android modülü: Android 16 canlı güncelleme bildirimi
 ```
 
 ### Veri modeli
@@ -130,6 +136,10 @@ Google Play için imzalı paket (AAB) isterseniz:
 ```bash
 npm run build:aab
 ```
+
+### Sürüm numarası
+
+Her yeni APK'dan önce `app.json` içinde `version` (1.0.1 → 1.0.2) ve `android.versionCode` (2 → 3) bir artırılır, `package.json` sürümü eşitlenir ve `src/lib/changelog.ts` en üstüne sürüm notu eklenir. Android, `versionCode` artmadan güncellemeyi eski sürümün üzerine kurmaz.
 
 ### Yerel derleme (isteğe bağlı)
 
