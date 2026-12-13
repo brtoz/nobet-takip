@@ -33,7 +33,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 src/
 ├── app/                     # Expo Router ekranları (her dosya bir ekran)
 │   ├── _layout.tsx          # Kök: veri sağlayıcı, tema, splash, bildirim izni
-│   ├── (tabs)/              # Alt menü: Takvim, Sayaçlar, Ayarlar, İletişim
+│   ├── (tabs)/              # Alt menü: Takvim, Sayaçlar, Ayarlar
 │   ├── kurulum.tsx          # İlk açılış sihirbazı ve "Sistemimi bul"
 │   ├── vardiya.tsx          # Görev ekle / düzenle
 │   ├── gun/[date].tsx       # Gün detayı

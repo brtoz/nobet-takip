@@ -15,7 +15,7 @@ import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather'
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { shiftColors, themes } from '@/theme/colors';
 import { SHIFT_TYPES, type ThemeName } from '@/types';
-import { font, spacing } from '@/theme';
+import { font, spacing, fs } from '@/theme';
 
 export default function SettingsScreen() {
   const { data, updateSettings, replaceData, resetData } = useAppStore();
@@ -262,7 +262,7 @@ function ProfileCard({ name: initialName, onSave }: { name: string; onSave: (p: 
         maxLength={30}
         autoCapitalize="words"
       />
-      <Text style={[font.small, { color: c.textFaint, fontSize: 12 }]}>
+      <Text style={[font.small, { color: c.textFaint, fontSize: fs(12) }]}>
         Ana ekrandaki karşılama mesajında görünür; yalnızca bu cihazda saklanır.
       </Text>
     </Card>
@@ -304,7 +304,7 @@ function ThemePicker({ value, onChange }: { value: ThemeName; onChange: (t: Them
               </Text>
               {active && <Ionicons name="checkmark-circle" size={18} color={c.accent} />}
             </View>
-            <Text style={[font.small, { color: c.textFaint, fontSize: 11 }]} numberOfLines={2}>
+            <Text style={[font.small, { color: c.textFaint, fontSize: fs(11) }]} numberOfLines={3}>
               {t.hint}
             </Text>
           </PressableScale>

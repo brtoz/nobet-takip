@@ -18,7 +18,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Takvim' }} />
       <Tabs.Screen name="sayaclar" options={{ title: 'Sayaçlar' }} />
       <Tabs.Screen name="ayarlar" options={{ title: 'Ayarlar' }} />
-      <Tabs.Screen name="iletisim" options={{ title: 'İletişim' }} />
     </Tabs>
   );
 }

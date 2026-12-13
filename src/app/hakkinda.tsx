@@ -23,15 +23,17 @@ const FEATURES: { icon: Icon; color: string; title: string; text: string }[] = [
 ];
 
 const PRIVACY: [Icon, string][] = [
-  ['phone-portrait-outline', 'Tüm veriler yalnızca bu cihazda saklanır; hesap veya sunucu yoktur.'],
+  [
+    'shield-checkmark-outline',
+    'Görev programınız internete gönderilmez; tüm bilgiler yalnızca bu cihazda saklanır ve cihaz yedeklemesine dahil edilmez.',
+  ],
   ['document-lock-outline', 'Görev mesajlarından yalnızca tür ve saat kaydedilir; isim, birlik, plaka saklanmaz.'],
   ['location-outline', 'Hava durumu açıksa yaklaşık konum (≈1 km) yalnızca hava servisine gönderilir.'],
 ];
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.1';
-  const build = Application.nativeBuildVersion;
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.2';
   const [latest, ...older] = CHANGELOG;
 
   return (
@@ -45,10 +47,7 @@ export default function AboutScreen() {
           Vardiya, nöbet ve görev planlayıcı
         </Text>
         <View style={[styles.versionPill, { backgroundColor: c.surfaceHigh, borderColor: c.border }]}>
-          <Text style={[font.small, { color: c.text, fontWeight: '700' }]}>
-            Sürüm {version}
-            {build ? <Text style={{ color: c.textFaint, fontWeight: '400' }}> ({build})</Text> : null}
-          </Text>
+          <Text style={[font.small, { color: c.text, fontWeight: '700' }]}>Sürüm {version}</Text>
         </View>
       </Animated.View>
 

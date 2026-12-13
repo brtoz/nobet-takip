@@ -17,7 +17,7 @@ import { useLiveStatus } from '@/hooks/useSchedule';
 import { useNow } from '@/hooks/useNow';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { SHIFT_TYPES } from '@/types';
-import { font, spacing } from '@/theme';
+import { font, spacing, fs } from '@/theme';
 
 export default function CountersScreen() {
   const now = useNow(1000);
@@ -118,7 +118,7 @@ export default function CountersScreen() {
 
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  big: { fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  big: { fontSize: fs(40), fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -1 },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   bar: { width: 4, height: 36, borderRadius: 2 },
 });

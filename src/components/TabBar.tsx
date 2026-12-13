@@ -7,7 +7,7 @@ import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
-import { brand, radius, shadow } from '@/theme';
+import { brand, radius, shadow, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -15,7 +15,6 @@ const ICONS: Record<string, [IconName, IconName]> = {
   index: ['calendar', 'calendar-outline'],
   sayaclar: ['timer', 'timer-outline'],
   ayarlar: ['settings', 'settings-outline'],
-  iletisim: ['chatbubbles', 'chatbubbles-outline'],
 };
 
 /** Yüzen, animasyonlu özel alt menü. */
@@ -72,7 +71,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
                 {focused && (
                   <Animated.Text
                     entering={FadeIn.duration(200)}
-                    style={[styles.label, compact && { fontSize: 12 }]}
+                    style={[styles.label, compact && { fontSize: fs(12) }]}
                     numberOfLines={1}
                   >
                     {label}
@@ -112,5 +111,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignSelf: 'stretch',
   },
-  label: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  label: { color: '#fff', fontWeight: '800', fontSize: fs(13) },
 });
