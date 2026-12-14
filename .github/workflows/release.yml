@@ -64,7 +64,7 @@ jobs:
           if [ -z "$SM" ]; then echo "::error::sdkmanager bulunamadı"; exit 1; fi
           echo "sdkmanager: $SM"
           yes | "$SM" --licenses > /dev/null || true
-          "$SM" --install "platforms;android-37" "build-tools;${BUILD_TOOLS}" "ndk;27.1.12297006" "platform-tools"
+          "$SM" --install "platforms;android-37.0" "build-tools;${BUILD_TOOLS}" "ndk;27.1.12297006" "platform-tools"
 
       - name: Bağımlılıklar
         run: npm ci
