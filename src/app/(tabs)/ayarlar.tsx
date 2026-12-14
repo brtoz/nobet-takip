@@ -7,8 +7,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { NavRow, SettingGroup, SwitchRow } from '@/components/SettingRow';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { exportBackup, pickBackup } from '@/lib/backup';
-import { confirmAction, showAlert } from '@/lib/dialog';
+import { showAlert } from '@/lib/dialog';
 import { patternName } from '@/lib/systems';
 import { useAppStore } from '@/store/AppStore';
 import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather';
@@ -19,65 +18,10 @@ import { SHIFT_TYPES, type ThemeName } from '@/types';
 import { font, spacing, fs } from '@/theme';
 
 export default function SettingsScreen() {
-  const { data, updateSettings, replaceData, resetData } = useAppStore();
+  const { data, updateSettings } = useAppStore();
   const c = useTheme();
   const sc = useShiftColors();
   const s = data.settings;
-  const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
-
-  const backup = () =>
-    confirmAction({
-      title: 'Yedek dosyası',
-      message:
-        'Yedek dosyası görev programınızı şifrelenmemiş olarak içerir. Dosyayı yalnızca kendi cihazınızda veya kişisel depolama alanınızda saklayın; mesajlaşma uygulamaları, e-posta veya bulut paylaşım bağlantılarıyla göndermeyin.',
-      confirmText: 'Anladım, devam et',
-      onConfirm: () => void runBackup(),
-    });
-
-  const runBackup = async () => {
-    setBusy('backup');
-    try {
-      await exportBackup(data);
-    } catch (e) {
-      showAlert('Yedekleme başarısız', e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const restore = async () => {
-    setBusy('restore');
-    try {
-      const restored = await pickBackup();
-      if (!restored) return;
-      const shiftCount = Object.values(restored.overrides).filter((o) => o.kind === 'shift').length;
-      confirmAction({
-        title: 'Yedeği geri yükle',
-        message: `${shiftCount} elle girilmiş görev${restored.pattern ? ', tekrarlayan düzen' : ''} ve ayarlar yüklenecek. Mevcut verilerin yerini alacak.`,
-        confirmText: 'Geri yükle',
-        destructive: true,
-        onConfirm: () => {
-          replaceData(restored);
-          showAlert('Tamamlandı', 'Veriler geri yüklendi.', 'success');
-        },
-      });
-    } catch (e) {
-      showAlert('Geri yükleme başarısız', e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const reset = () =>
-    confirmAction({
-      title: 'Tüm verileri sıfırla',
-      message: 'Tüm görevler, düzen, hatırlatmalar ve ayarlar kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-      confirmText: 'Sıfırla',
-      destructive: true,
-      onConfirm: () => {
-        resetData().catch((e) => showAlert('Sıfırlanamadı', e instanceof Error ? e.message : String(e)));
-      },
-    });
 
   const toggleWeather = async (v: boolean) => {
     if (!v) {
@@ -194,31 +138,6 @@ export default function SettingsScreen() {
           subtitle="Ekran görüntüsü, ekran kaydı ve son uygulamalar önizlemesini engeller"
           value={s.screenProtection}
           onValueChange={(v) => updateSettings({ screenProtection: v })}
-          last
-        />
-      </SettingGroup>
-
-      <SettingGroup title="Veri">
-        <NavRow
-          icon="cloud-upload-outline"
-          iconColor="#22C55E"
-          title="Verileri yedekle"
-          subtitle={busy === 'backup' ? 'Hazırlanıyor…' : 'JSON dosyası olarak dışa aktar'}
-          onPress={backup}
-        />
-        <NavRow
-          icon="cloud-download-outline"
-          iconColor="#22C55E"
-          title="Yedeği geri yükle"
-          subtitle={busy === 'restore' ? 'Okunuyor…' : 'Yedek dosyasından içe aktar'}
-          onPress={restore}
-        />
-        <NavRow
-          icon="trash-outline"
-          title="Verileri sıfırla"
-          subtitle="Tüm verileri kalıcı olarak sil"
-          danger
-          onPress={reset}
           last
         />
       </SettingGroup>

@@ -1,5 +1,4 @@
 import { describe, expect, test } from '@jest/globals';
-import { parseBackup, serializeBackup } from '../backup';
 import { createDefaultData, SCHEMA_VERSION } from '../defaults';
 import { DataValidationError, normalizeAppData } from '../validate';
 
@@ -81,14 +80,5 @@ describe('veri doğrulama', () => {
     expect(() => normalizeAppData(null)).toThrow(DataValidationError);
     expect(() => normalizeAppData({})).toThrow(DataValidationError);
     expect(() => normalizeAppData({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow(/daha yeni/);
-  });
-
-  test('yedek gidiş-dönüş', () => {
-    const d = createDefaultData();
-    d.settings.userName = 'Mehmet';
-    d.pattern = { enabled: true, startDate: '2026-12-01', sequence: ['NOBET', 'ISTIRAHAT'] };
-    expect(parseBackup(serializeBackup(d))).toEqual(d);
-    expect(() => parseBackup('{bozuk')).toThrow(/JSON/);
-    expect(() => parseBackup('{"app":"baska"}')).toThrow(/Nöbet Takip yedeği değil/);
   });
 });
