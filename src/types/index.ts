@@ -125,7 +125,7 @@ export interface WeekendRules {
   nobetStart: TimeString;
 }
 
-/** Cihazda saklanan tüm veri. Bulut yedeklemesi için tek bir JSON belgesi olarak tasarlandı. */
+/** Cihazda saklanan tüm veri; tek bir JSON belgesi olarak saklanır. */
 export interface AppData {
   schemaVersion: number;
   settings: Settings;
