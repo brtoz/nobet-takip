@@ -54,10 +54,17 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v4
-
+      # Ubuntu sunucusunda Android SDK hazır gelir; yalnızca eksik bileşenler kurulur
       - name: Android SDK bileşenleri
-        run: sdkmanager "platforms;android-37" "build-tools;${BUILD_TOOLS}" "ndk;27.1.12297006"
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then echo "::error::Android SDK bulunamadı"; exit 1; fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          SM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          if [ -z "$SM" ]; then echo "::error::sdkmanager bulunamadı"; exit 1; fi
+          echo "sdkmanager: $SM"
+          yes | "$SM" --licenses > /dev/null || true
+          "$SM" --install "platforms;android-37" "build-tools;${BUILD_TOOLS}" "ndk;27.1.12297006" "platform-tools"
 
       - name: Bağımlılıklar
         run: npm ci
