@@ -117,7 +117,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 
 | Veri | Amaç | Not |
 | --- | --- | --- |
-| Takma ad (isteğe bağlı) | Karşılama mesajı | Gerçek ad, rütbe veya sicil girmeyin. |
+| Takma ad (isteğe bağlı) | Karşılama mesajı | Sicil girmeyin. |
 | Vardiya düzeni, görev tarih ve saatleri | Takvim, sayaçlar, hatırlatmalar | Yalnızca görev türü ve saat. |
 | Görev mesajından çıkarılan görevler | Sayaçlar | Yalnızca tür (nizamiye, devriye, YKN, görev) ve tarih/saat saklanır. İsim, birlik, telsiz kodu, plaka ve güzergâh **kaydedilmez**; yapıştırılan metin ekrandan çıkınca silinir. |
 | Özel hatırlatmalar | Bildirim | Yazdığınız başlık. |
