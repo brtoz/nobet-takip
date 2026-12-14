@@ -1,12 +1,64 @@
-import { Alert, Platform } from 'react-native';
+/**
+ * Uygulama temasıyla uyumlu diyaloglar. Android'in varsayılan uyarı penceresi yerine
+ * kök düzendeki <DialogHost /> tarafından gösterilir; sırayla, birer birer açılır.
+ */
 
-/** Bilgi mesajı. Web'de Alert.alert desteklenmediği için tarayıcı penceresine düşer. */
-export function showAlert(title: string, message?: string): void {
-  if (Platform.OS === 'web') {
-    window.alert(message ? `${title}\n\n${message}` : title);
-    return;
-  }
-  Alert.alert(title, message);
+export type DialogTone = 'info' | 'success' | 'warning' | 'error';
+
+export interface DialogButton {
+  text: string;
+  style?: 'default' | 'cancel' | 'destructive';
+  onPress?: () => void;
+}
+
+export interface DialogRequest {
+  id: number;
+  title: string;
+  message?: string;
+  tone: DialogTone;
+  buttons: DialogButton[];
+}
+
+type Listener = (queue: DialogRequest[]) => void;
+
+let queue: DialogRequest[] = [];
+let nextId = 1;
+const listeners = new Set<Listener>();
+
+function emit() {
+  listeners.forEach((l) => l(queue));
+}
+
+export function subscribeDialogs(l: Listener): () => void {
+  listeners.add(l);
+  l(queue);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+/** Açık diyaloğu kapatır ve seçilen düğmenin işlevini çalıştırır. */
+export function closeDialog(id: number, button?: DialogButton): void {
+  queue = queue.filter((d) => d.id !== id);
+  emit();
+  button?.onPress?.();
+}
+
+function push(d: Omit<DialogRequest, 'id'>) {
+  queue = [...queue, { ...d, id: nextId++ }];
+  emit();
+}
+
+const ERROR_WORDS = /başarısız|gönderilemedi|kurulamadı|açılamadı|alınamadı|sıfırlanamadı|verilmedi|uyarı/i;
+
+/** Bilgi mesajı. Ton verilmezse başlığa göre tahmin edilir. */
+export function showAlert(title: string, message?: string, tone?: DialogTone): void {
+  push({
+    title,
+    message,
+    tone: tone ?? (ERROR_WORDS.test(title) ? 'warning' : 'info'),
+    buttons: [{ text: 'Tamam' }],
+  });
 }
 
 export function errorMessage(e: unknown): string {
@@ -22,7 +74,7 @@ interface ConfirmOptions {
   onConfirm: () => void;
 }
 
-/** Onay diyaloğu (Android/iOS yerel diyalog, web'de confirm). */
+/** Onay diyaloğu. */
 export function confirmAction({
   title,
   message,
@@ -31,12 +83,13 @@ export function confirmAction({
   destructive,
   onConfirm,
 }: ConfirmOptions): void {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: cancelText, style: 'cancel' },
-    { text: confirmText, style: destructive ? 'destructive' : 'default', onPress: onConfirm },
-  ]);
+  push({
+    title,
+    message,
+    tone: destructive ? 'error' : 'info',
+    buttons: [
+      { text: cancelText, style: 'cancel' },
+      { text: confirmText, style: destructive ? 'destructive' : 'default', onPress: onConfirm },
+    ],
+  });
 }

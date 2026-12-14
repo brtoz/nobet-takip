@@ -13,7 +13,6 @@ import { formatClock, formatDayLabel, formatDurationHuman, formatShortDate, toDa
 import { showAlert } from '@/lib/dialog';
 import { isDuplicate, parseDutyText, toLocalIso, type ParsedDuty } from '@/lib/duties';
 import { createId } from '@/lib/id';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppStore } from '@/store/AppStore';
 import { dutyColors } from '@/theme/colors';
@@ -23,7 +22,6 @@ import { font, radius, spacing, fs } from '@/theme';
 export default function AddDutyScreen() {
   const c = useTheme();
   const { data, addDuties } = useAppStore();
-  const { success } = useHaptics();
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<ParsedDuty[] | null>(null);
   const todayKey = toDateKey(new Date());
@@ -72,13 +70,13 @@ export default function AddDutyScreen() {
         createdAt,
       })),
     );
-    success();
     const skipped = parsed.length - fresh.length;
     showAlert(
       fresh.length > 0 ? `${fresh.length} görev eklendi` : 'Yeni görev yok',
       skipped > 0
         ? `${skipped} görev zaten kayıtlıydı.`
         : 'Görevler Sayaçlar sekmesinde kategorilerine göre listelenir.',
+      fresh.length > 0 ? 'success' : 'info',
     );
     router.back();
   };

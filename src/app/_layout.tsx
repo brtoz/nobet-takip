@@ -10,6 +10,7 @@ import {
   notificationsSupported,
   requestPermission,
 } from '@/lib/notifications';
+import { DialogHost } from '@/components/DialogHost';
 import { AppStoreProvider, useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/hooks/useTheme';
 import { brand } from '@/theme';
@@ -68,6 +69,7 @@ function RootNavigator() {
         <Stack.Screen name="vardiya" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="gun/[date]" options={{ animation: 'fade_from_bottom' }} />
       </Stack>
+      <DialogHost />
     </ThemeProvider>
   );
 }

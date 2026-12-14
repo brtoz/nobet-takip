@@ -58,7 +58,7 @@ export default function SettingsScreen() {
         destructive: true,
         onConfirm: () => {
           replaceData(restored);
-          showAlert('Tamamlandı', 'Veriler geri yüklendi.');
+          showAlert('Tamamlandı', 'Veriler geri yüklendi.', 'success');
         },
       });
     } catch (e) {
@@ -184,14 +184,6 @@ export default function SettingsScreen() {
           <Text style={[font.body, { color: c.text, fontWeight: '600' }]}>Tema</Text>
           <ThemePicker value={s.theme} onChange={(t) => updateSettings({ theme: t })} />
         </View>
-        <SwitchRow
-          icon="phone-portrait-outline"
-          title="Dokunsal geri bildirim"
-          subtitle="Dokunuşlarda hafif titreşim"
-          value={s.haptics}
-          onValueChange={(v) => updateSettings({ haptics: v })}
-          last
-        />
       </SettingGroup>
 
       <SettingGroup title="Güvenlik">
