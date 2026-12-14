@@ -69,6 +69,7 @@ src/
 │   ├── duzen.tsx            # Döngüyü elle düzenleme
 │   ├── saatler.tsx          # Varsayılan vardiya saatleri
 │   ├── bildirimler.tsx      # Bildirim ayarları ve özel hatırlatmalar
+│   ├── teslim.tsx           # “Bildirimler zamanında gelsin”: alarm, pil, otomatik başlatma
 │   ├── gorev-ekle.tsx       # Görev mesajı yapıştırma ve çözümleme
 │   └── hakkinda.tsx
 ├── components/              # Ortak, yeniden kullanılabilir arayüz bileşenleri
@@ -80,7 +81,6 @@ src/
 │   ├── weather.ts           # Hava durumu (Open-Meteo, yuvarlanmış konum)
 │   ├── validate.ts          # Şema doğrulama ve sürüm geçişi
 │   ├── storage.ts           # AsyncStorage
-│   ├── backup.ts            # JSON yedek
 │   ├── duties.ts            # Görev mesajı çözümleme (tür + tarih/saat)
 │   ├── liveShift.ts         # Canlı bildirim listesi
 │   ├── changelog.ts         # Sürüm notları
@@ -123,7 +123,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 | Özel hatırlatmalar | Bildirim | Yazdığınız başlık. |
 | Son hava durumu ve ~1 km'ye yuvarlanmış konum (hava açıksa) | Widget ve bildirimlerdeki hava bilgisi | Hava durumu kapatılınca silinir. |
 
-Bu verileri istediğiniz zaman **Ayarlar → Verileri sıfırla** ile ya da uygulamayı kaldırarak tamamen silebilirsiniz. **Verileri yedekle** ile oluşturulan JSON dosyası **şifrelenmemiştir** ve sizin seçtiğiniz yere kaydedilir; dosyayı yalnızca kendi cihazınızda veya kişisel depolama alanınızda saklayın, mesajlaşma uygulamaları ya da bulut bağlantılarıyla paylaşmayın.
+Uygulamada dışa aktarma/yedekleme özelliği yoktur; veriler telefondan dışarı çıkarılamaz. Tüm verileri silmek için uygulamayı kaldırın ya da _Ayarlar → Uygulamalar → Nöbet Takip → Depolama → Verileri temizle_ yolunu kullanın.
 
 ### Üçüncü taraflara iletilen veriler (yalnızca hava durumu açıksa)
 
@@ -158,7 +158,7 @@ Rehber, kamera, mikrofon, dosya/fotoğraf erişimi, hassas konum, arka planda ko
 
 ### Kişisel verilerinizle ilgili haklarınız
 
-Geliştirici sizinle ilgili hiçbir veriyi almadığı ve saklamadığı için, verilerinizin silinmesi ve düzeltilmesi doğrudan sizin kontrolünüzdedir: düzenleme ekranları, **Verileri sıfırla** veya uygulamayı kaldırma. Open-Meteo ve Google tarafındaki işleme, bu hizmetlerin kendi gizlilik politikalarına tabidir. Sorularınız için bu depoda bir [issue](https://github.com/brtoz/nobet-takip/issues) açabilirsiniz; issue'lara kişisel veya kuruma ait bilgi yazmayın.
+Geliştirici sizinle ilgili hiçbir veriyi almadığı ve saklamadığı için, verilerinizin silinmesi ve düzeltilmesi doğrudan sizin kontrolünüzdedir: düzenleme ekranları, Android'in **Verileri temizle** seçeneği veya uygulamayı kaldırma. Open-Meteo ve Google tarafındaki işleme, bu hizmetlerin kendi gizlilik politikalarına tabidir. Sorularınız için bu depoda bir [issue](https://github.com/brtoz/nobet-takip/issues) açabilirsiniz; issue'lara kişisel veya kuruma ait bilgi yazmayın.
 
 ---
 
@@ -247,7 +247,7 @@ cd android && ./gradlew assembleRelease
 2. Dosyaya dokunun. “Bilinmeyen kaynaklardan yükleme” izni istenirse, açan uygulama (Chrome, Dosyalar vb.) için **izin verin**.
 3. **Yükle**'ye dokunun ve uygulamayı açın.
 4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; gerçek ad/rütbe girmeyin.
-5. Hatırlatmaların zamanında gelmesi için _Ayarlar → Uygulamalar → Nöbet Takip → Pil_ bölümünden pil kısıtlamasını kaldırmanız önerilir.
+5. Kurulumdan sonra açılan **“Bildirimler zamanında gelsin”** ekranında alarm iznini, pil kısıtlamasını ve (Xiaomi, Redmi, POCO, Oppo, Vivo, Huawei'de) otomatik başlatmayı açın. Bu ekrana daha sonra _Ayarlar → Hatırlatma ayarları → Zamanında teslim_ bölümünden de ulaşabilirsiniz.
 
 ---
 
