@@ -5,7 +5,6 @@ import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { brand, radius, shadow, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
@@ -21,7 +20,6 @@ const ICONS: Record<string, [IconName, IconName]> = {
 export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const c = useTheme();
   const insets = useSafeAreaInsets();
-  const { tap } = useHaptics();
   // Dar ekranlarda (≤360 dp) etkin sekme etiketi sığsın diye boşluklar küçülür
   const compact = useWindowDimensions().width < 380;
   return (
@@ -42,7 +40,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
           const onPress = () => {
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
             if (!focused && !event.defaultPrevented) {
-              tap();
               navigateToTab(route.key);
             }
           };

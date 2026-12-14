@@ -18,7 +18,6 @@ import { addDays, formatShortDate, MONTHS_TR, toDateKey } from '@/lib/date';
 import { monthStats, occurrenceFor } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { brand, font, radius, shadow } from '@/theme';
@@ -30,7 +29,6 @@ export default function CalendarScreen() {
   const c = useTheme();
   const insets = useSafeAreaInsets();
   const { data, deleteShift } = useAppStore();
-  const { tap } = useHaptics();
 
   const [view, setView] = useState(() => ({ year: now.getFullYear(), month0: now.getMonth() }));
   const [selected, setSelected] = useState<DateKey>(todayKey);
@@ -57,15 +55,11 @@ export default function CalendarScreen() {
     setView({ year: d.getFullYear(), month0: d.getMonth() });
     setSelected(toDateKey(d));
   }, []);
-  const onSelect = useCallback(
-    (key: DateKey) => {
-      tap();
-      setSelected(key);
-      const [y, m] = key.split('-').map(Number);
-      setView((v) => (v.year === y && v.month0 === m - 1 ? v : { year: y, month0: m - 1 }));
-    },
-    [tap],
-  );
+  const onSelect = useCallback((key: DateKey) => {
+    setSelected(key);
+    const [y, m] = key.split('-').map(Number);
+    setView((v) => (v.year === y && v.month0 === m - 1 ? v : { year: y, month0: m - 1 }));
+  }, []);
   const openEditor = useCallback((date: DateKey) => router.push({ pathname: '/vardiya', params: { date } }), []);
   const openDay = useCallback((date: DateKey) => router.push({ pathname: '/gun/[date]', params: { date } }), []);
 

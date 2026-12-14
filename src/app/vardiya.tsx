@@ -16,7 +16,6 @@ import { formatDurationHuman, formatShortDate, isValidDateKey, toDateKey } from 
 import { buildRepeatDates, occurrenceFor, shiftDurationMinutes, type RepeatMode } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { font, spacing } from '@/theme';
 
@@ -26,7 +25,6 @@ export default function ShiftEditorScreen() {
   const { data, setShift, setShiftRange, deleteShift } = useAppStore();
   const c = useTheme();
   const sc = useShiftColors();
-  const { success } = useHaptics();
 
   const existing = useMemo(() => occurrenceFor(data, initialDate), [data, initialDate]);
   const [date, setDate] = useState<DateKey>(initialDate);
@@ -62,7 +60,6 @@ export default function ShiftEditorScreen() {
       // Tarih değiştirildiyse eski günden taşı
       if (existing && date !== initialDate && existing.source === 'manual' && !dates.includes(initialDate))
         deleteShift(initialDate);
-      success();
       router.back();
     };
     if (conflicts > 0) {

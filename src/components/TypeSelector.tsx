@@ -3,7 +3,6 @@ import React from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { font, radius, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
@@ -12,7 +11,6 @@ import { ShiftIcon } from './ShiftIcon';
 export function TypeSelector({ value, onChange }: { value: ShiftType; onChange: (t: ShiftType) => void }) {
   const c = useTheme();
   const sc = useShiftColors();
-  const { tap } = useHaptics();
   const width = useWindowDimensions().width;
   const narrow = width < 380;
   // Çok dar ekranda uzun ad kısaltılır (İSTİRAHAT → İST.)
@@ -26,7 +24,6 @@ export function TypeSelector({ value, onChange }: { value: ShiftType; onChange: 
           <PressableScale
             key={t}
             onPress={() => {
-              tap();
               onChange(t);
             }}
             accessibilityRole="radio"

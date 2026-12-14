@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme } from '@/hooks/useTheme';
 import { brand, font, radius, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
@@ -67,7 +66,6 @@ export function SwitchRow({
   ...props
 }: BaseProps & { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean }) {
   const c = useTheme();
-  const { tap } = useHaptics();
   return (
     <View style={{ opacity: disabled ? 0.45 : 1 }}>
       <RowShell {...props}>
@@ -75,7 +73,6 @@ export function SwitchRow({
           value={value}
           disabled={disabled}
           onValueChange={(v) => {
-            tap();
             onValueChange(v);
           }}
           accessibilityLabel={props.title}

@@ -27,7 +27,6 @@ export const defaultSettings: Settings = {
     nobetStyle: 'standart',
   },
   theme: 'jandarma',
-  haptics: true,
   screenProtection: true,
   onboardingDone: false,
   weekend: { noMesai: true, nobetShift: true, nobetStart: '09:00' },

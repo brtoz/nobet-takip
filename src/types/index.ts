@@ -104,7 +104,6 @@ export interface Settings {
   shiftTimes: Record<ShiftType, ShiftTimes>;
   notifications: NotificationSettings;
   theme: ThemeName;
-  haptics: boolean;
   /** Ekran görüntüsü/kaydı ve son uygulamalar önizlemesini engeller (Android FLAG_SECURE). */
   screenProtection: boolean;
   /** İlk açılış kurulum sihirbazı tamamlandı mı */

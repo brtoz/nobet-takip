@@ -14,7 +14,6 @@ import { addDays, formatDayLabel, formatShortDate, isValidDateKey, toDateKey } f
 import { occurrenceFor, patternTypeFor } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { font, radius, spacing, fs } from '@/theme';
 
@@ -24,7 +23,6 @@ export default function DayScreen() {
   const { data, setShift, deleteShift, restorePatternDay } = useAppStore();
   const c = useTheme();
   const sc = useShiftColors();
-  const { tap, success } = useHaptics();
   const todayKey = toDateKey(new Date());
   const occ = useMemo(() => occurrenceFor(data, date), [data, date]);
   const patternType = patternTypeFor(data.pattern, date);
@@ -33,7 +31,6 @@ export default function DayScreen() {
   const quickAssign = (t: ShiftType) => {
     const times = data.settings.shiftTimes[t];
     setShift(date, { type: t, start: times.start, end: times.end });
-    success();
   };
 
   const remove = () =>
@@ -54,7 +51,6 @@ export default function DayScreen() {
           icon="arrow-back"
           label="Önceki gün"
           onPress={() => {
-            tap();
             setDate(addDays(date, -1));
           }}
         />
@@ -63,7 +59,6 @@ export default function DayScreen() {
           icon="arrow-forward"
           label="Sonraki gün"
           onPress={() => {
-            tap();
             setDate(addDays(date, 1));
           }}
         />

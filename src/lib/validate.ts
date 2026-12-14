@@ -71,7 +71,6 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
         : d.nobetStyle,
     },
     theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
-    haptics: bool(s.haptics, defaultSettings.haptics),
     screenProtection: bool(s.screenProtection, defaultSettings.screenProtection),
     // Eski sürümden gelen ve zaten takvimi dolu kullanıcıya kurulum sihirbazı tekrar gösterilmez
     onboardingDone: bool(s.onboardingDone, hasSchedule),

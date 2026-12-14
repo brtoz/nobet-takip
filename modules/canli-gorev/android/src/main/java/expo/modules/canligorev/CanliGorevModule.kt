@@ -5,9 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import org.json.JSONObject
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
@@ -58,22 +55,6 @@ class CanliGorevModule : Module() {
      * Doğrudan titreşim motoru. Sistemin "dokunma titreşimi" ayarı kapalı olsa da hissedilir
      * (performHapticFeedback bu ayar kapalıyken sessizce hiçbir şey yapmaz).
      */
-    Function("vibrate") { durationMs: Int, amplitude: Int ->
-      val vib: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
-        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-      } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-      }
-      if (vib != null && vib.hasVibrator()) {
-        val amp = if (vib.hasAmplitudeControl()) amplitude.coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE
-        vib.vibrate(VibrationEffect.createOneShot(durationMs.toLong().coerceIn(5, 500), amp))
-        true
-      } else {
-        false
-      }
-    }
-
     AsyncFunction("clear") {
       LiveShiftStore.save(context, "[]")
       LiveShiftScheduler.rescheduleAll(context)

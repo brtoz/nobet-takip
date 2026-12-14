@@ -25,7 +25,6 @@ import {
 } from '@/lib/systems';
 import { confirmAction, showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { font, radius, spacing, fs } from '@/theme';
 
@@ -41,7 +40,6 @@ export default function PatternScreen() {
   const { kurulum } = useLocalSearchParams<{ kurulum?: string }>();
   const c = useTheme();
   const sc = useShiftColors();
-  const { tap, success } = useHaptics();
   const existing = data.pattern;
   // Kayıtlı başlangıç geçmişe çekilmiş olabilir; kullanıcıya bugüne en yakın döngü başı gösterilir
   const [startDate, setStartDate] = useState<DateKey>(() =>
@@ -82,7 +80,6 @@ export default function PatternScreen() {
       sequence,
       systemId: kurulum ? CUSTOM_SYSTEM_ID : systemId,
     });
-    success();
     router.back();
   };
 
@@ -109,7 +106,6 @@ export default function PatternScreen() {
             <PressableScale
               key={pr.name}
               onPress={() => {
-                tap();
                 setSequence(pr.seq);
               }}
               style={[styles.preset, { backgroundColor: c.surface, borderColor: c.border }]}
@@ -165,7 +161,6 @@ export default function PatternScreen() {
               <PressableScale
                 key={t}
                 onPress={() => {
-                  tap();
                   setSequence((s) => (s.length < 60 ? [...s, t] : s));
                 }}
                 style={[styles.addBtn, { borderColor: sc[t].border, backgroundColor: c.surfaceHigh }]}
