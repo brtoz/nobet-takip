@@ -10,6 +10,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.4',
+    date: 'Aralık 2026',
+    notes: [
+      'Yeni bildirim tasarımı: başlangıca geri sayım, renkli simgede başlangıç saati, “10 dk ertele” düğmesi',
+      'Bildirimlerde hava tahmini: gece en düşük sıcaklığa göre giyim önerisi (ör. 0° altında içlik, parka, eldiven, bere)',
+      'Test bildirimi artık gerçek bir nöbet/mesai bildirimi gibi gelir',
+      'Hava durumunda bulunduğunuz ilçe gösterilir',
+      'Uyarı ve onay pencereleri uygulama temasında (Tamam düğmeli)',
+      'Dokunsal geri bildirim (titreşim) kaldırıldı',
+    ],
+  },
+  {
     version: '1.0.3',
     date: 'Aralık 2026',
     notes: [
