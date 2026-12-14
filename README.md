@@ -52,8 +52,10 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu.
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
-- **Ana ekran widget'ı:** Bugünkü görev, yarın ve önümüzdeki 7 gün; uygulamayı açmadan görünür.
-- **Hatırlatmalar:** Alarm hassasiyetinde, gecikmeden gelen görev öncesi bildirimler; Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
+- **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
+- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım ve “10 dk ertele” düğmesi. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
+- **Hava durumuna göre öneri:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı ve giyim önerisi yer alır; ör. 0° altında “İçlik, parka, eldiven ve bere giy”.
+- **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
 - **Temalar:** Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
 - **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
 
@@ -82,19 +84,23 @@ src/
 │   ├── teslim.tsx           # “Bildirimler zamanında gelsin”: alarm, pil, otomatik başlatma
 │   ├── gorev-ekle.tsx       # Görev mesajı yapıştırma ve çözümleme
 │   └── hakkinda.tsx
-├── components/              # Ortak, yeniden kullanılabilir arayüz bileşenleri
+├── components/              # Ortak arayüz bileşenleri (DialogHost: temalı uyarı pencereleri)
 ├── hooks/                   # useNow (pil dostu zamanlayıcı), useSchedule, useTheme…
 ├── lib/                     # Saf iş mantığı (React'tan bağımsız, test edilebilir)
 │   ├── date.ts              # Tarih/saat yardımcıları
 │   ├── schedule.ts          # Vardiya çözümleme, aktif/sonraki görev, istatistik
 │   ├── systems.ts           # Hazır vardiya sistemleri ve sistem bulma
-│   ├── weather.ts           # Hava durumu (Open-Meteo, yuvarlanmış konum)
+│   ├── weather.ts           # Hava durumu ve tahmin (Open-Meteo, yuvarlanmış konum), giyim önerisi
+│   ├── weatherCache.ts      # Widget ve bildirimler için cihazdaki hava önbelleği
+│   ├── dialog.ts            # Uyarı/onay pencereleri
+│   ├── deviceSettings.ts    # Pil kısıtlaması ve otomatik başlatma ekranları
+│   ├── liveSync.ts          # Canlı bildirim eşitleme
 │   ├── validate.ts          # Şema doğrulama ve sürüm geçişi
 │   ├── storage.ts           # AsyncStorage
 │   ├── duties.ts            # Görev mesajı çözümleme (tür + tarih/saat)
 │   ├── liveShift.ts         # Canlı bildirim listesi
 │   ├── changelog.ts         # Sürüm notları
-│   ├── notifications.ts     # Bildirim planlama
+│   ├── notifications.ts     # Bildirim planlama, örnek bildirim, zaman testi
 │   └── __tests__/           # Birim testleri
 ├── widget/                  # Android ana ekran widget'ı (react-native-android-widget)
 ├── store/AppStore.tsx       # Uygulama durumu (useReducer + kalıcılık)
@@ -177,7 +183,7 @@ Geliştirici sizinle ilgili hiçbir veriyi almadığı ve saklamadığı için, 
 
 ## Geliştirme
 
-Gereksinimler: Node.js 20+ ve npm.
+Gereksinimler: Node.js 22+ ve npm.
 
 ```bash
 npm install
@@ -189,7 +195,7 @@ npx expo start
 
 Terminaldeki QR kodu Android telefonda **Expo Go** ile okutun veya emülatör için `a` tuşuna basın.
 
-> Not: Expo Go'da bildirim davranışı sınırlı olabilir. Bildirimleri gerçek koşullarda denemek için aşağıdaki APK'yı kurun.
+> Not: Expo Go'da yerel modül (alarm saati hatırlatmaları, canlı bildirim) ve widget çalışmaz. Bildirimleri gerçek koşullarda denemek için APK'yı kurun.
 
 ### Kontroller
 
@@ -209,7 +215,10 @@ npm test
 
 ## 📦 APK oluşturma (EAS Build)
 
-APK, Expo'nun çevrim içi derleme hizmeti EAS ile üretilir; bilgisayarınızda Android Studio gerekmez.
+Geliştirme ve deneme amaçlı APK, Expo'nun çevrim içi derleme hizmeti EAS ile üretilebilir; bilgisayarınızda Android Studio gerekmez.
+
+> [!WARNING]
+> EAS kendi imza anahtarını kullanır. Bu yolla üretilen APK, GitHub'da yayınlanan sürümlerle **aynı imzayı taşımaz** ve onların üzerine kurulamaz. Herkese dağıtılan sürümler yalnızca [Yeni sürüm yayınlama](#yeni-sürüm-yayınlama-github-actions) adımlarıyla üretilir.
 
 1. Ücretsiz Expo hesabı açın: <https://expo.dev/signup>
 2. Giriş yapın:
@@ -226,7 +235,7 @@ APK, Expo'nun çevrim içi derleme hizmeti EAS ile üretilir; bilgisayarınızda
    npm run build:apk
    ```
 
-   İlk derlemede imzalama anahtarı oluşturulması sorulursa **Yes** deyin; anahtar Expo sunucularında güvenle saklanır.
+   İlk derlemede imzalama anahtarı oluşturulması sorulursa **Yes** deyin; anahtar Expo sunucularında saklanır.
 
 5. Derleme bittiğinde terminalde ve <https://expo.dev> panelinde APK indirme bağlantısı ve QR kodu görünür.
 
@@ -242,7 +251,7 @@ Her yeni APK'dan önce `app.json` içinde `version` (1.0.1 → 1.0.2) ve `androi
 
 ### Yerel derleme (isteğe bağlı)
 
-Android Studio ve JDK 17 kurulu bir bilgisayarda:
+Android SDK ve JDK 21 kurulu bir bilgisayarda:
 
 ```bash
 npx expo prebuild --platform android
@@ -298,7 +307,7 @@ Her yeni sürümde:
 1. APK dosyasını telefona indirin: [En son sürüm](https://github.com/brtoz/nobet-takip/releases/latest/download/nobet-takip.apk). Önceki bir sürüm (1.0.6 veya öncesi) kuruluysa önce onu kaldırın.
 2. Dosyaya dokunun. “Bilinmeyen kaynaklardan yükleme” izni istenirse, açan uygulama (Chrome, Dosyalar vb.) için **izin verin**.
 3. **Yükle**'ye dokunun ve uygulamayı açın.
-4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; gerçek ad/rütbe girmeyin.
+4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; sicil numarası girmeyin.
 5. Kurulumdan sonra açılan **“Bildirimler zamanında gelsin”** ekranında alarm iznini, pil kısıtlamasını ve (Xiaomi, Redmi, POCO, Oppo, Vivo, Huawei'de) otomatik başlatmayı açın. Bu ekrana daha sonra _Ayarlar → Hatırlatma ayarları → Zamanında teslim_ bölümünden de ulaşabilirsiniz.
 
 ---
