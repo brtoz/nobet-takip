@@ -195,8 +195,6 @@ npx expo start
 
 Terminaldeki QR kodu Android telefonda **Expo Go** ile okutun veya emülatör için `a` tuşuna basın.
 
-> Not: Expo Go'da yerel modül (alarm saati hatırlatmaları, canlı bildirim) ve widget çalışmaz. Bildirimleri gerçek koşullarda denemek için APK'yı kurun.
-
 ### Kontroller
 
 ```bash
@@ -213,94 +211,6 @@ npm test
 
 ---
 
-## 📦 APK oluşturma (EAS Build)
-
-Geliştirme ve deneme amaçlı APK, Expo'nun çevrim içi derleme hizmeti EAS ile üretilebilir; bilgisayarınızda Android Studio gerekmez.
-
-> [!WARNING]
-> EAS kendi imza anahtarını kullanır. Bu yolla üretilen APK, GitHub'da yayınlanan sürümlerle **aynı imzayı taşımaz** ve onların üzerine kurulamaz. Herkese dağıtılan sürümler yalnızca [Yeni sürüm yayınlama](#yeni-sürüm-yayınlama-github-actions) adımlarıyla üretilir.
-
-1. Ücretsiz Expo hesabı açın: <https://expo.dev/signup>
-2. Giriş yapın:
-
-   ```bash
-   npx eas-cli@latest login
-   ```
-
-3. Proje Expo hesabına bağlıdır (`app.json` → `extra.eas.projectId`). Kendi hesabınızda derleyecekseniz bu kimliği `npx eas-cli@latest init` ile değiştirin.
-
-4. APK derleyin (`eas.json` → `preview` profili `apk` üretir):
-
-   ```bash
-   npm run build:apk
-   ```
-
-   İlk derlemede imzalama anahtarı oluşturulması sorulursa **Yes** deyin; anahtar Expo sunucularında saklanır.
-
-5. Derleme bittiğinde terminalde ve <https://expo.dev> panelinde APK indirme bağlantısı ve QR kodu görünür.
-
-Google Play için imzalı paket (AAB) isterseniz:
-
-```bash
-npm run build:aab
-```
-
-### Sürüm numarası
-
-Her yeni APK'dan önce `app.json` içinde `version` (1.0.1 → 1.0.2) ve `android.versionCode` (2 → 3) bir artırılır, `package.json` sürümü eşitlenir ve `src/lib/changelog.ts` en üstüne sürüm notu eklenir. Android, `versionCode` artmadan güncellemeyi eski sürümün üzerine kurmaz.
-
-### Yerel derleme (isteğe bağlı)
-
-Android SDK ve JDK 21 kurulu bir bilgisayarda:
-
-```bash
-npx expo prebuild --platform android
-```
-
-```bash
-cd android && ./gradlew assembleRelease
-```
-
-Çıktı: `android/app/build/outputs/apk/release/app-release.apk`. İmza bilgisi verilmezse APK Android'in herkese açık hata ayıklama anahtarıyla imzalanır; böyle bir APK dağıtılmamalıdır.
-
-### Yayın APK'sı (kalıcı imza)
-
-GitHub'da yayınlanan APK'lar proje sahibinde duran kalıcı bir anahtarla imzalanır. Anahtar dosyası ve şifresi **depoda tutulmaz**; `plugins/withReleaseSigning.js` derleme sırasında bunları Gradle özelliklerinden okur:
-
-```bash
-export ORG_GRADLE_PROJECT_nobetImzaDosyasi=/guvenli/yol/nobet-takip-imza.p12
-export ORG_GRADLE_PROJECT_nobetImzaSifresi='…'
-export ORG_GRADLE_PROJECT_nobetImzaAlias=nobet-takip
-```
-
-```bash
-cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-```
-
-Anahtar kaybolursa aynı uygulama için bir daha güncelleme yayınlanamaz; kullanıcıların uygulamayı silip yeniden kurması gerekir. Anahtarı ve şifresini ayrı yerlerde, güvenli biçimde yedekleyin.
-
-### Yeni sürüm yayınlama (GitHub Actions)
-
-Yayınlar `.github/workflows/release.yml` ile otomatik yapılır: iş akışı testleri çalıştırır, APK'yı derler, kalıcı anahtarla imzalar, imzanın beklenen sertifika olduğunu doğrular ve APK'yı `nobet-takip.apk` adıyla bir GitHub release'ine ekler. Sürüm notları `src/lib/changelog.ts` dosyasından alınır.
-
-Bir kerelik kurulum (_Settings → Secrets and variables → Actions → New repository secret_):
-
-| Sır | Değer |
-| --- | --- |
-| `NOBET_IMZA_P12_BASE64` | İmza anahtarı dosyasının base64 hâli (`base64 -w0 nobet-takip-imza.p12`) |
-| `NOBET_IMZA_SIFRESI` | Anahtar şifresi |
-
-Her yeni sürümde:
-
-1. `app.json` (`version`, `android.versionCode`), `package.json` sürümü ve `src/lib/changelog.ts` güncellenip `main`'e gönderilir.
-2. Sürüm etiketi gönderilir:
-
-   ```bash
-   git tag v1.0.8 && git push origin v1.0.8
-   ```
-
-   Ya da GitHub'da _Actions → APK yayınla → Run workflow_ ile sürüm numarası girilir.
-3. Yaklaşık 20–30 dakika sonra release yayınlanır; README'deki indirme bağlantısı kendiliğinden yeni sürümü gösterir.
 
 ## 📲 Telefona kurulum
 
