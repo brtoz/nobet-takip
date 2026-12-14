@@ -4,7 +4,7 @@ Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatı
 
 React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications · Expo Location
 
-> [!IMPORTANT]
+> [!Önemli]
 > **Resmî bir uygulama değildir.** J. Nöbet Takip, kişisel görev planlaması için bağımsız olarak geliştirilmiş, kâr amacı gütmeyen bir uygulamadır. Jandarma Genel Komutanlığı, İçişleri Bakanlığı veya herhangi bir kamu kurum ve kuruluşu tarafından geliştirilmemiş, onaylanmamış ya da desteklenmemiştir; bu kurumlarla hiçbir bağlantısı yoktur. Uygulamada kurumlara ait resmî logo, amblem veya işaret kullanılmaz.
 >
 > Uygulama resmî görev çizelgesinin yerine geçmez. Görev tarih ve saatlerinde **birliğinizin resmî çizelgesi ve emirleri esastır**. Hatırlatmaların telefon ayarları, pil tasarrufu veya cihaz arızası nedeniyle gecikmeyeceği ya da gelmeyeceği garanti edilmez.
