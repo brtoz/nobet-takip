@@ -10,6 +10,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.5',
+    date: 'Aralık 2026',
+    notes: [
+      'Gizlilik: ilçe adı için de yalnızca yaklaşık (~1 km) konum kullanılır',
+      'Kullanılmayan izinler kaldırıldı (diğer uygulamaların üzerinde gösterme, dosya/fotoğraf erişimi, anlık bildirim servisi)',
+      'Hakkında ekranına resmî uygulama olmadığı bilgisi ve ayrıntılı gizlilik notları eklendi',
+    ],
+  },
+  {
     version: '1.0.4',
     date: 'Aralık 2026',
     notes: [
