@@ -29,6 +29,7 @@ export const defaultSettings: Settings = {
   theme: 'jandarma',
   screenProtection: true,
   onboardingDone: false,
+  deliverySetupDone: false,
   weekend: { noMesai: true, nobetShift: true, nobetStart: '09:00' },
   weatherEnabled: false,
 };

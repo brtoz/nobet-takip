@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import org.json.JSONObject
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
@@ -55,6 +56,12 @@ class CanliGorevModule : Module() {
      * Doğrudan titreşim motoru. Sistemin "dokunma titreşimi" ayarı kapalı olsa da hissedilir
      * (performHapticFeedback bu ayar kapalıyken sessizce hiçbir şey yapmaz).
      */
+    /** Uygulama pil optimizasyonundan muaf mı (arka planda alarmlar kısıtlanmaz) */
+    Function("batteryUnrestricted") {
+      val pm = context.getSystemService(PowerManager::class.java)
+      pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+    }
+
     AsyncFunction("clear") {
       LiveShiftStore.save(context, "[]")
       LiveShiftScheduler.rescheduleAll(context)

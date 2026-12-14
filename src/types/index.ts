@@ -108,6 +108,8 @@ export interface Settings {
   screenProtection: boolean;
   /** İlk açılış kurulum sihirbazı tamamlandı mı */
   onboardingDone: boolean;
+  /** Android: "Bildirimler zamanında gelsin" kurulumu (pil, otomatik başlatma) gösterildi mi */
+  deliverySetupDone: boolean;
   /** Durum kartında konuma göre hava durumu gösterilsin mi (konum kaydedilmez) */
   weatherEnabled: boolean;
   /** Hafta sonu kuralları (yalnızca tekrarlayan düzenden gelen günlere uygulanır) */

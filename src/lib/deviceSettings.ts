@@ -1,6 +1,7 @@
 import * as Application from 'expo-application';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Platform } from 'react-native';
+import CanliGorev from '../../modules/canli-gorev/src/CanliGorevModule';
 
 /**
  * Pil optimizasyonundan muaf tutma isteği açar. Bazı üreticiler (Xiaomi, Samsung, Huawei)
@@ -50,4 +51,14 @@ export async function openAutostart(): Promise<'autostart' | 'app'> {
     data: `package:${Application.applicationId ?? 'com.nobettakip.app'}`,
   });
   return 'app';
+}
+
+/** Uygulama pil optimizasyonundan muaf mı; bilinmiyorsa null. */
+export function batteryUnrestricted(): boolean | null {
+  if (Platform.OS !== 'android' || !CanliGorev) return null;
+  try {
+    return CanliGorev.batteryUnrestricted();
+  } catch {
+    return null;
+  }
 }

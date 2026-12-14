@@ -74,6 +74,7 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
     screenProtection: bool(s.screenProtection, defaultSettings.screenProtection),
     // Eski sürümden gelen ve zaten takvimi dolu kullanıcıya kurulum sihirbazı tekrar gösterilmez
     onboardingDone: bool(s.onboardingDone, hasSchedule),
+    deliverySetupDone: bool(s.deliverySetupDone, false),
     weatherEnabled: bool(s.weatherEnabled, defaultSettings.weatherEnabled),
     weekend: {
       noMesai: bool(w.noMesai, dw.noMesai),

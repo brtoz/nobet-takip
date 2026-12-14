@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -14,15 +15,8 @@ import { TextField } from '@/components/TextField';
 import { TimeField } from '@/components/TimeField';
 import { atTime, formatClock, formatShortDate, toDateKey } from '@/lib/date';
 import { createId } from '@/lib/id';
-import { openAutostart, openBatteryOptimization } from '@/lib/deviceSettings';
 import { canPostPromoted, liveUpdatesSupported, openLiveSettings } from '@/lib/liveSync';
-import {
-  exactAlarmAllowed,
-  requestExactAlarm,
-  requestPermission,
-  scheduleTimingTest,
-  sendTestNotification,
-} from '@/lib/notifications';
+import { requestPermission, sendTestNotification } from '@/lib/notifications';
 import { showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useNow } from '@/hooks/useNow';
@@ -62,14 +56,11 @@ export default function NotificationsScreen() {
   const [time, setTime] = useState(() => `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`);
 
   const isAndroid = Platform.OS === 'android';
-  const [exactOk, setExactOk] = useState(true);
   const [promotedOk, setPromotedOk] = useState(() => !isAndroid || canPostPromoted());
   const refreshStatus = useCallback(() => {
     if (!isAndroid) return;
-    exactAlarmAllowed().then((ok) => {
-      setExactOk(ok);
-      setPromotedOk(canPostPromoted());
-    });
+    // Durum bir sonraki adımda okunur (effect içinde eşzamanlı setState yapılmaz)
+    void Promise.resolve().then(() => setPromotedOk(canPostPromoted()));
   }, [isAndroid]);
   useEffect(() => {
     refreshStatus();
@@ -112,32 +103,6 @@ export default function NotificationsScreen() {
       await sendTestNotification(data, style, kind);
     } catch (e) {
       showAlert('Bildirim gönderilemedi', e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const timingTest = async () => {
-    try {
-      const at = await scheduleTimingTest(data, n.style);
-      showAlert(
-        'Zaman testi kuruldu',
-        `Bildirim tam ${formatClock(at)} saatinde gelmeli. Ekranı kilitleyip bekleyin; gecikirse “Pil kısıtlamasını kaldır” ve “Otomatik başlatma” ayarlarını açın.`,
-        'success',
-      );
-    } catch (e) {
-      showAlert('Kurulamadı', e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const autostart = async () => {
-    try {
-      const which = await openAutostart();
-      if (which === 'app')
-        showAlert(
-          'Uygulama ayarları açıldı',
-          'Pil bölümünden “Kısıtlama yok”, varsa “Otomatik başlat” seçeneğini açın.',
-        );
-    } catch {
-      showAlert('Açılamadı', 'Ayarlar > Uygulamalar > Nöbet Takip bölümünden otomatik başlatmayı açın.');
     }
   };
 
@@ -284,48 +249,12 @@ export default function NotificationsScreen() {
 
       {isAndroid && (
         <SettingGroup title="Zamanında teslim">
-          <SwitchRow
-            icon="timer"
+          <NavRow
+            icon="time"
             iconColor="#22C55E"
-            title="Tam zamanında gönder"
-            subtitle="Alarm saati gibi planlanır; telefon uyku modundayken bile gecikmez"
-            disabled={!n.enabled}
-            value={n.exactDelivery}
-            onValueChange={(v) => set({ exactDelivery: v })}
-          />
-          {n.exactDelivery && !exactOk && (
-            <NavRow
-              icon="alert-circle"
-              iconColor={c.danger}
-              title="Alarm izni kapalı"
-              subtitle="Dokunun ve “Alarmlar ve hatırlatıcılar” iznini açın"
-              onPress={() => requestExactAlarm().then(refreshStatus)}
-            />
-          )}
-          <NavRow
-            icon="battery-charging"
-            iconColor="#F59E0B"
-            title="Pil kısıtlamasını kaldır"
-            subtitle="Xiaomi, Samsung gibi cihazlarda geç gelen bildirimleri önler"
-            onPress={() =>
-              openBatteryOptimization().catch(() =>
-                showAlert('Açılamadı', 'Ayarlar > Uygulamalar > Nöbet Takip > Pil bölümünden “Kısıtlama yok” seçin.'),
-              )
-            }
-          />
-          <NavRow
-            icon="rocket"
-            iconColor="#A855F7"
-            title="Otomatik başlatma"
-            subtitle="Xiaomi/Redmi/POCO'da uygulama kapanınca alarmların silinmesini önler"
-            onPress={autostart}
-          />
-          <NavRow
-            icon="stopwatch"
-            iconColor="#0EA5E9"
-            title="Zaman testi (1 dk)"
-            subtitle="Bir dakika sonrasına bildirim kurar; tam saatinde gelip gelmediğini görün"
-            onPress={timingTest}
+            title="Bildirimler zamanında gelsin"
+            subtitle="Alarm izni, pil kısıtlaması, otomatik başlatma ve zaman testi"
+            onPress={() => router.push('/teslim')}
             last
           />
         </SettingGroup>

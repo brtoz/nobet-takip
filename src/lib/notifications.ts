@@ -42,6 +42,12 @@ export async function ensureChannel(): Promise<void> {
   });
 }
 
+/** Bildirim izni verilmiş mi (istemeden kontrol eder). */
+export async function notificationPermissionGranted(): Promise<boolean> {
+  if (!notificationsSupported) return false;
+  return (await Notifications.getPermissionsAsync()).granted;
+}
+
 /** İzin durumunu döner; gerekiyorsa ister. */
 export async function requestPermission(): Promise<boolean> {
   if (!notificationsSupported) return false;

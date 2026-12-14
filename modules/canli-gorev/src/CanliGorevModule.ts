@@ -8,6 +8,7 @@ declare class CanliGorevModule extends NativeModule<{}> {
   setReminders(itemsJson: string, exact: boolean): Promise<number>;
   showReminder(itemJson: string): void;
   openSettings(): void;
+  batteryUnrestricted(): boolean;
 }
 
 /** Yalnızca Android'de bulunur; diğer platformlarda null. */

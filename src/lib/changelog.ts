@@ -10,6 +10,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.6',
+    date: 'Aralık 2026',
+    notes: [
+      'İlk açılışta “Bildirimler zamanında gelsin” ekranı: bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma adım adım',
+      'Her adımın durumu (açık/kapalı) görünür; zaman testi aynı ekranda',
+      'Veri bölümü (yedekle, geri yükle, sıfırla) kaldırıldı',
+    ],
+  },
+  {
     version: '1.0.5',
     date: 'Aralık 2026',
     notes: [
