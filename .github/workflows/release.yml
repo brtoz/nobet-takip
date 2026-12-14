@@ -64,7 +64,23 @@ jobs:
           if [ -z "$SM" ]; then echo "::error::sdkmanager bulunamadı"; exit 1; fi
           echo "sdkmanager: $SM"
           yes | "$SM" --licenses > /dev/null || true
-          "$SM" --install "platforms;android-37.0" "build-tools;${BUILD_TOOLS}" "ndk;27.1.12297006" "platform-tools"
+          df -h "$SDK" | tail -1
+          # İndirme yarıda bozulabiliyor (özellikle ~700 MB'lık NDK); yarım dosyalar
+          # silinip her paket 3 kez denenir
+          for PKG in "platforms;android-37.0" "build-tools;${BUILD_TOOLS}" "platform-tools" "ndk;27.1.12297006"; do
+            for TRY in 1 2 3; do
+              if "$SM" --install "$PKG" > "$RUNNER_TEMP/sdk.log" 2>&1 && ! grep -q "^Warning: An error occurred" "$RUNNER_TEMP/sdk.log"; then
+                echo "kuruldu: $PKG"; break
+              fi
+              tail -5 "$RUNNER_TEMP/sdk.log"
+              if [ "$TRY" = 3 ]; then echo "::error::$PKG kurulamadı"; exit 1; fi
+              echo "::warning::$PKG kurulamadı, yeniden deneniyor ($TRY/3)"
+              rm -rf "$SDK/.temp" "$SDK/.downloadIntermediates" "$HOME/.android/cache"
+              [ -f "$SDK/ndk/27.1.12297006/source.properties" ] || rm -rf "$SDK/ndk/27.1.12297006"
+              sleep 10
+            done
+          done
+          ls "$SDK/ndk"
 
       - name: Bağımlılıklar
         run: npm ci
