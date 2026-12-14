@@ -19,9 +19,6 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - Kurulum adımları için: [Telefona kurulum](#-telefona-kurulum).
 - APK'yı yalnızca bu sayfadaki **Releases** bölümünden indirin. Her sürümün altında dosyanın SHA-256 özeti ve imza sertifikası parmak izi yazılıdır; başka yerlerden alınan kopyalara güvenmeyin.
 
-> [!NOTE]
-> 1.0.7 sürümünden itibaren uygulama kalıcı bir imza anahtarıyla imzalanır. Telefonunuzda daha eski bir sürüm (1.0.6 veya öncesi) kuruluysa yeni sürüm onun üzerine kurulmaz: önce eski sürümü kaldırıp sonra yeniden kurun. Bu tek seferlik bir işlemdir; sonraki güncellemeler doğrudan üzerine kurulur.
-
 ---
 
 ## Ekran görüntüleri
