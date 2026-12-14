@@ -95,7 +95,7 @@ modules/canli-gorev/         # Yerel Android modülü: Android 16 canlı güncel
 
 ### Veri modeli
 
-Tüm veri tek bir sürümlü JSON belgesidir (`AppData`, `schemaVersion: 1`). Her değişiklikte `updatedAt` güncellenir; bu sayede ileride bulut yedekleme/senkronizasyon eklemek için belge olduğu gibi gönderilebilir. Okunamayan kayıtlı veri silinmez, ayrı bir anahtara taşınır ve kullanıcı uyarılır.
+Tüm veri tek bir sürümlü JSON belgesidir (`AppData`, `schemaVersion: 1`). Her değişiklikte `updatedAt` güncellenir. Okunamayan kayıtlı veri silinmez, ayrı bir anahtara taşınır ve kullanıcı uyarılır.
 
 ### Performans ve pil
 
@@ -110,7 +110,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 ### Özet
 
 - **Geliştiriciye hiçbir veri gönderilmez.** Uygulamanın sunucusu, kullanıcı hesabı, reklam, analitik veya hata raporlama (crash reporting) altyapısı yoktur.
-- Tüm görev bilgileri **yalnızca telefonunuzda** saklanır ve Android cihaz yedeklemesine dahil edilmez (`allowBackup: false`).
+- Tüm görev bilgileri **yalnızca telefonunuzda** saklanır ve telefon dışına hiçbir şekilde aktarılmaz (`allowBackup: false`).
 - İnternet yalnızca, **varsayılan olarak kapalı** olan ve sizin açtığınız hava durumu özelliği için kullanılır.
 
 ### Cihazda saklanan veriler
@@ -123,7 +123,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 | Özel hatırlatmalar | Bildirim | Yazdığınız başlık. |
 | Son hava durumu ve ~1 km'ye yuvarlanmış konum (hava açıksa) | Widget ve bildirimlerdeki hava bilgisi | Hava durumu kapatılınca silinir. |
 
-Uygulamada dışa aktarma/yedekleme özelliği yoktur; veriler telefondan dışarı çıkarılamaz. Tüm verileri silmek için uygulamayı kaldırın ya da _Ayarlar → Uygulamalar → Nöbet Takip → Depolama → Verileri temizle_ yolunu kullanın.
+Uygulamada veri dışa aktarma özelliği yoktur; veriler telefondan dışarı çıkarılamaz. Tüm verileri silmek için uygulamayı kaldırın ya da _Ayarlar → Uygulamalar → Nöbet Takip → Depolama → Verileri temizle_ yolunu kullanın.
 
 ### Üçüncü taraflara iletilen veriler (yalnızca hava durumu açıksa)
 
@@ -196,7 +196,7 @@ npm test
 
 ## 📦 APK oluşturma (EAS Build)
 
-APK, Expo'nun bulut derleme hizmeti EAS ile üretilir; bilgisayarınızda Android Studio gerekmez.
+APK, Expo'nun çevrim içi derleme hizmeti EAS ile üretilir; bilgisayarınızda Android Studio gerekmez.
 
 1. Ücretsiz Expo hesabı açın: <https://expo.dev/signup>
 2. Giriş yapın:
