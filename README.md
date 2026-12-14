@@ -100,7 +100,10 @@ src/
 ├── store/AppStore.tsx       # Uygulama durumu (useReducer + kalıcılık)
 ├── theme/                   # Renkler, tipografi, boşluklar — tek merkezden
 └── types/                   # TypeScript tipleri
-modules/canli-gorev/         # Yerel Android modülü: Android 16 canlı güncelleme bildirimi
+modules/canli-gorev/         # Yerel Android modülü: hatırlatma alarmları, canlı güncelleme bildirimi
+plugins/withReleaseSigning.js # Yayın APK'sını kalıcı anahtarla imzalayan config plugin
+scripts/release-notes.mjs    # Release açıklamasını changelog'dan üretir
+.github/workflows/release.yml # Etiketle otomatik APK derleme ve yayın
 ```
 
 ### Veri modeli
@@ -266,6 +269,29 @@ cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,arm
 ```
 
 Anahtar kaybolursa aynı uygulama için bir daha güncelleme yayınlanamaz; kullanıcıların uygulamayı silip yeniden kurması gerekir. Anahtarı ve şifresini ayrı yerlerde, güvenli biçimde yedekleyin.
+
+### Yeni sürüm yayınlama (GitHub Actions)
+
+Yayınlar `.github/workflows/release.yml` ile otomatik yapılır: iş akışı testleri çalıştırır, APK'yı derler, kalıcı anahtarla imzalar, imzanın beklenen sertifika olduğunu doğrular ve APK'yı `nobet-takip.apk` adıyla bir GitHub release'ine ekler. Sürüm notları `src/lib/changelog.ts` dosyasından alınır.
+
+Bir kerelik kurulum (_Settings → Secrets and variables → Actions → New repository secret_):
+
+| Sır | Değer |
+| --- | --- |
+| `NOBET_IMZA_P12_BASE64` | İmza anahtarı dosyasının base64 hâli (`base64 -w0 nobet-takip-imza.p12`) |
+| `NOBET_IMZA_SIFRESI` | Anahtar şifresi |
+
+Her yeni sürümde:
+
+1. `app.json` (`version`, `android.versionCode`), `package.json` sürümü ve `src/lib/changelog.ts` güncellenip `main`'e gönderilir.
+2. Sürüm etiketi gönderilir:
+
+   ```bash
+   git tag v1.0.8 && git push origin v1.0.8
+   ```
+
+   Ya da GitHub'da _Actions → APK yayınla → Run workflow_ ile sürüm numarası girilir.
+3. Yaklaşık 20–30 dakika sonra release yayınlanır; README'deki indirme bağlantısı kendiliğinden yeni sürümü gösterir.
 
 ## 📲 Telefona kurulum
 
