@@ -28,12 +28,20 @@ const PRIVACY: [Icon, string][] = [
     'Görev programınız internete gönderilmez; tüm bilgiler yalnızca bu cihazda saklanır ve cihaz yedeklemesine dahil edilmez.',
   ],
   ['document-lock-outline', 'Görev mesajlarından yalnızca tür ve saat kaydedilir; isim, birlik, plaka saklanmaz.'],
-  ['location-outline', 'Hava durumu açıksa yaklaşık konum (≈1 km) yalnızca hava servisine gönderilir.'],
+  [
+    'location-outline',
+    'Hava durumu açıksa yaklaşık konum (≈1 km) hava servisine (Open-Meteo) ve ilçe adı için telefonun konum servisine gönderilir; kaydedilmez.',
+  ],
+  ['person-remove-outline', 'Hesap, reklam ve kullanım takibi yoktur; geliştiriciye hiçbir veri iletilmez.'],
+  [
+    'information-circle-outline',
+    'Resmî bir uygulama değildir; Jandarma Genel Komutanlığı veya herhangi bir kamu kurumuyla bağlantısı yoktur. Görev saatlerinde resmî çizelge esastır.',
+  ],
 ];
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.4';
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.5';
   const [latest, ...older] = CHANGELOG;
 
   return (
