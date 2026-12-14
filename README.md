@@ -6,6 +6,30 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 
 ---
 
+## Ekran görüntüleri
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/ekran/takvim.png" width="250" alt="Takvim ve durum kartı"><br><sub>Durum kartı ve takvim</sub></td>
+    <td align="center"><img src="docs/ekran/sayaclar.png" width="250" alt="Sayaçlar"><br><sub>Sayaçlar ve görevler</sub></td>
+    <td align="center"><img src="docs/ekran/gorev-ekle.png" width="250" alt="Görev mesajı yapıştırma"><br><sub>Görev mesajı yapıştırma</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/ekran/kurulum.png" width="250" alt="Kurulum"><br><sub>Kurulum: vardiya sistemi</sub></td>
+    <td align="center"><img src="docs/ekran/bildirimler.png" width="250" alt="Bildirim ayarları"><br><sub>Bildirim tarzları</sub></td>
+    <td align="center"><img src="docs/ekran/tarih.png" width="250" alt="Tarih seçici"><br><sub>Tarih seçici</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/ekran/ayarlar.png" width="250" alt="Ayarlar"><br><sub>Ayarlar</sub></td>
+    <td align="center"><img src="docs/ekran/pencere.png" width="250" alt="Uyarı penceresi"><br><sub>Uyarı penceresi</sub></td>
+    <td align="center"><img src="assets/widget-preview.png" width="250" alt="Ana ekran widget'ı"><br><sub>Ana ekran widget'ı</sub></td>
+  </tr>
+</table>
+
+<sub>Görüntülerdeki ad, görev mesajı ve birlik bilgileri tamamen örnektir.</sub>
+
+---
+
 ## Özellikler
 
 - **Kolay kurulum:** İlk açılışta vardiya sisteminizi seçin, bugün hangi gününüz olduğunu ve tarihi girin; takvim kendiliğinden dolar. Sisteminizi bilmiyorsanız son günlerinizi işaretleyin, uygulama bulsun.
