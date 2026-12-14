@@ -4,6 +4,11 @@ Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatı
 
 React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications · Expo Location
 
+> [!IMPORTANT]
+> **Resmî bir uygulama değildir.** J. Nöbet Takip, kişisel görev planlaması için bağımsız olarak geliştirilmiş, kâr amacı gütmeyen bir uygulamadır. Jandarma Genel Komutanlığı, İçişleri Bakanlığı veya herhangi bir kamu kurum ve kuruluşu tarafından geliştirilmemiş, onaylanmamış ya da desteklenmemiştir; bu kurumlarla hiçbir bağlantısı yoktur. Uygulamada kurumlara ait resmî logo, amblem veya işaret kullanılmaz.
+>
+> Uygulama resmî görev çizelgesinin yerine geçmez. Görev tarih ve saatlerinde **birliğinizin resmî çizelgesi ve emirleri esastır**. Hatırlatmaların telefon ayarları, pil tasarrufu veya cihaz arızası nedeniyle gecikmeyeceği ya da gelmeyeceği garanti edilmez.
+
 ---
 
 ## Ekran görüntüleri
@@ -40,7 +45,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Ana ekran widget'ı:** Bugünkü görev, yarın ve önümüzdeki 7 gün; uygulamayı açmadan görünür.
 - **Hatırlatmalar:** Alarm hassasiyetinde, gecikmeden gelen görev öncesi bildirimler; Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
 - **Temalar:** Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
-- **Gizlilik:** Veriler yalnızca cihazda; reklam yok, hesap yok, ekran görüntüsü engeli.
+- **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
 
 ### Hesaplama kuralları
 
@@ -97,6 +102,63 @@ Tüm veri tek bir sürümlü JSON belgesidir (`AppData`, `schemaVersion: 1`). He
 - Saniyelik sayaç yalnızca ilgili kartı yeniden çizer; ekran odakta değilken veya uygulama arka plandayken durur.
 - Takvim ve istatistikler `useMemo` ile önbelleğe alınır, gün değişince yeniden hesaplanır.
 - Bildirimler veri değiştiğinde toplu (debounce) olarak, önümüzdeki 21 gün için en fazla 60 adet planlanır.
+
+## Gizlilik ve kişisel veriler (KVKK)
+
+Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçevesinde uygulamanın hangi verileri nasıl işlediğini açıklamak için hazırlanmıştır. Hukuki görüş niteliği taşımaz.
+
+### Özet
+
+- **Geliştiriciye hiçbir veri gönderilmez.** Uygulamanın sunucusu, kullanıcı hesabı, reklam, analitik veya hata raporlama (crash reporting) altyapısı yoktur.
+- Tüm görev bilgileri **yalnızca telefonunuzda** saklanır ve Android cihaz yedeklemesine dahil edilmez (`allowBackup: false`).
+- İnternet yalnızca, **varsayılan olarak kapalı** olan ve sizin açtığınız hava durumu özelliği için kullanılır.
+
+### Cihazda saklanan veriler
+
+| Veri | Amaç | Not |
+| --- | --- | --- |
+| Takma ad (isteğe bağlı) | Karşılama mesajı | Gerçek ad, rütbe veya sicil girmeyin. |
+| Vardiya düzeni, görev tarih ve saatleri | Takvim, sayaçlar, hatırlatmalar | Yalnızca görev türü ve saat. |
+| Görev mesajından çıkarılan görevler | Sayaçlar | Yalnızca tür (nizamiye, devriye, YKN, görev) ve tarih/saat saklanır. İsim, birlik, telsiz kodu, plaka ve güzergâh **kaydedilmez**; yapıştırılan metin ekrandan çıkınca silinir. |
+| Özel hatırlatmalar | Bildirim | Yazdığınız başlık. |
+| Son hava durumu ve ~1 km'ye yuvarlanmış konum (hava açıksa) | Widget ve bildirimlerdeki hava bilgisi | Hava durumu kapatılınca silinir. |
+
+Bu verileri istediğiniz zaman **Ayarlar → Verileri sıfırla** ile ya da uygulamayı kaldırarak tamamen silebilirsiniz. **Verileri yedekle** ile oluşturulan JSON dosyası **şifrelenmemiştir** ve sizin seçtiğiniz yere kaydedilir; dosyayı yalnızca kendi cihazınızda veya kişisel depolama alanınızda saklayın, mesajlaşma uygulamaları ya da bulut bağlantılarıyla paylaşmayın.
+
+### Üçüncü taraflara iletilen veriler (yalnızca hava durumu açıksa)
+
+| Alıcı | İletilen veri | Amaç |
+| --- | --- | --- |
+| [Open-Meteo](https://open-meteo.com/) (yurt dışı, ücretsiz hava servisi) | ~1 km'ye yuvarlanmış enlem/boylam ve her internet isteğinde olduğu gibi IP adresiniz | Anlık hava ve saatlik tahmin |
+| Telefonunuzun konum adı servisi (Android'de genellikle Google Play Hizmetleri) | ~1 km'ye yuvarlanmış enlem/boylam | Bulunduğunuz ilçenin adını göstermek |
+
+Konum uygulama tarafından **kaydedilmez ve geliştiriciye gönderilmez**. Yalnızca yaklaşık konum izni istenir; hassas konum ve arka planda konum izinleri uygulamada engellenmiştir. Bu aktarımları istemiyorsanız hava durumunu kapalı tutun; uygulamanın diğer tüm özellikleri internetsiz çalışır.
+
+### İzinler
+
+| İzin | Neden |
+| --- | --- |
+| Yaklaşık konum | Hava durumu (isteğe bağlı, yalnızca uygulama açıkken) |
+| İnternet, ağ durumu | Hava durumu |
+| Bildirim | Görev hatırlatmaları |
+| Tam zamanlı alarm | Hatırlatmaların dakikasında gelmesi |
+| Açılışta başlatma | Telefon yeniden başlayınca hatırlatmaların yeniden kurulması |
+| Pil optimizasyonunu yok sayma (isteğe bağlı) | Pil tasarrufunda hatırlatmaların gecikmemesi |
+| Titreşim, uyanık tutma | Bildirim titreşimi ve alarmın çalması |
+| Ekran görüntüsü algılama | Ekran görüntüsü koruması |
+
+Rehber, kamera, mikrofon, dosya/fotoğraf erişimi, hassas konum, arka planda konum ve diğer uygulamaların üzerinde gösterme izinleri **istenmez**.
+
+### Sorumlu kullanım
+
+- Görev mesajları, birliğinize ait gizlilik dereceli veya kişisel bilgiler içerebilir. Mesajları yapıştırmadan önce kurumunuzun bilgi güvenliği kurallarına uyun. Uygulama yalnızca tür ve saati saklasa da, gizlilik dereceli bilgileri kişisel cihazlara aktarmayın.
+- Uygulamaya başka kişilere ait kişisel veri (isim, telefon, adres vb.) girmeyin.
+- Ekran görüntüsü koruması varsayılan olarak açıktır. Kilit ekranında bildirimler yalnızca “Nöbet Takip hatırlatması” olarak görünür; görev türü ve saatleri gizlenir.
+- README'deki ekran görüntülerinde yer alan ad, görev mesajı ve birlik bilgileri tamamen örnektir.
+
+### Kişisel verilerinizle ilgili haklarınız
+
+Geliştirici sizinle ilgili hiçbir veriyi almadığı ve saklamadığı için, verilerinizin silinmesi ve düzeltilmesi doğrudan sizin kontrolünüzdedir: düzenleme ekranları, **Verileri sıfırla** veya uygulamayı kaldırma. Open-Meteo ve Google tarafındaki işleme, bu hizmetlerin kendi gizlilik politikalarına tabidir. Sorularınız için bu depoda bir [issue](https://github.com/brtoz/nobet-takip/issues) açabilirsiniz; issue'lara kişisel veya kuruma ait bilgi yazmayın.
 
 ---
 
@@ -189,4 +251,4 @@ cd android && ./gradlew assembleRelease
 
 ---
 
-> Bu uygulama kişisel görev planlama amaçlıdır; resmî bir kurum uygulaması değildir. Görev verileri yalnızca cihazda saklanır.
+> **Yasal uyarı:** Bu uygulama kişisel görev planlama amaçlıdır ve resmî bir kurum uygulaması değildir; hiçbir kamu kurumuyla bağlantısı yoktur. Uygulama “olduğu gibi” sunulur; kullanımından doğabilecek gecikme, eksik hatırlatma veya hatalı hesaplamalardan geliştirici sorumlu tutulamaz. Görev verileri yalnızca cihazınızda saklanır.
