@@ -41,7 +41,7 @@ const PRIVACY: [Icon, string][] = [
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.6';
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.7';
   const [latest, ...older] = CHANGELOG;
 
   return (

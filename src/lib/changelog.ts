@@ -10,6 +10,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.7',
+    date: 'Aralık 2026',
+    notes: [
+      'İlk herkese açık sürüm: GitHub üzerinden indirilebilir',
+      'Uygulama artık kalıcı bir imza anahtarıyla imzalanır. Önceki bir sürüm kuruluysa bu sürüm onun üzerine kurulmaz; önce eskisini kaldırın',
+      'Eski (32-bit) Android telefon desteği',
+    ],
+  },
+  {
     version: '1.0.6',
     date: 'Aralık 2026',
     notes: [
