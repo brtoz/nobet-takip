@@ -9,6 +9,19 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 >
 > Uygulama resmî görev çizelgesinin yerine geçmez.
 
+## 📥 İndir
+
+<a href="https://github.com/brtoz/nobet-takip/releases/latest/download/nobet-takip.apk"><img alt="APK indir" src="https://img.shields.io/github/v/release/brtoz/nobet-takip?label=APK%20indir&logo=android&color=FF0000&style=for-the-badge"></a>
+
+**[En son sürümü indir (APK)](https://github.com/brtoz/nobet-takip/releases/latest/download/nobet-takip.apk)** · [Tüm sürümler ve notları](https://github.com/brtoz/nobet-takip/releases)
+
+- Android 7.0 ve üzeri; 32 ve 64 bit ARM telefonlar.
+- Kurulum adımları için: [Telefona kurulum](#-telefona-kurulum).
+- APK'yı yalnızca bu sayfadaki **Releases** bölümünden indirin. Her sürümün altında dosyanın SHA-256 özeti ve imza sertifikası parmak izi yazılıdır; başka yerlerden alınan kopyalara güvenmeyin.
+
+> [!NOTE]
+> 1.0.7 sürümünden itibaren uygulama kalıcı bir imza anahtarıyla imzalanır. Telefonunuzda daha eski bir sürüm (1.0.6 veya öncesi) kuruluysa yeni sürüm onun üzerine kurulmaz: önce eski sürümü kaldırıp sonra yeniden kurun. Bu tek seferlik bir işlemdir; sonraki güncellemeler doğrudan üzerine kurulur.
+
 ---
 
 ## Ekran görüntüleri
@@ -239,11 +252,27 @@ npx expo prebuild --platform android
 cd android && ./gradlew assembleRelease
 ```
 
-Çıktı: `android/app/build/outputs/apk/release/app-release.apk` (bu yolla üretilen APK hata ayıklama anahtarıyla imzalanır; dağıtım için EAS önerilir).
+Çıktı: `android/app/build/outputs/apk/release/app-release.apk`. İmza bilgisi verilmezse APK Android'in herkese açık hata ayıklama anahtarıyla imzalanır; böyle bir APK dağıtılmamalıdır.
+
+### Yayın APK'sı (kalıcı imza)
+
+GitHub'da yayınlanan APK'lar proje sahibinde duran kalıcı bir anahtarla imzalanır. Anahtar dosyası ve şifresi **depoda tutulmaz**; `plugins/withReleaseSigning.js` derleme sırasında bunları Gradle özelliklerinden okur:
+
+```bash
+export ORG_GRADLE_PROJECT_nobetImzaDosyasi=/guvenli/yol/nobet-takip-imza.p12
+export ORG_GRADLE_PROJECT_nobetImzaSifresi='…'
+export ORG_GRADLE_PROJECT_nobetImzaAlias=nobet-takip
+```
+
+```bash
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+```
+
+Anahtar kaybolursa aynı uygulama için bir daha güncelleme yayınlanamaz; kullanıcıların uygulamayı silip yeniden kurması gerekir. Anahtarı ve şifresini ayrı yerlerde, güvenli biçimde yedekleyin.
 
 ## 📲 Telefona kurulum
 
-1. APK dosyasını telefona indirin (EAS bağlantısı/QR kodu veya dosya aktarımı).
+1. APK dosyasını telefona indirin: [En son sürüm](https://github.com/brtoz/nobet-takip/releases/latest/download/nobet-takip.apk). Önceki bir sürüm (1.0.6 veya öncesi) kuruluysa önce onu kaldırın.
 2. Dosyaya dokunun. “Bilinmeyen kaynaklardan yükleme” izni istenirse, açan uygulama (Chrome, Dosyalar vb.) için **izin verin**.
 3. **Yükle**'ye dokunun ve uygulamayı açın.
 4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; gerçek ad/rütbe girmeyin.
