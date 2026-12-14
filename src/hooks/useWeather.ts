@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { fetchWeather, type WeatherNow } from '@/lib/weather';
+import { fetchWeather, placeName, type WeatherNow } from '@/lib/weather';
 import { saveWeatherCache } from '@/lib/weatherCache';
 
 const REFRESH_MS = 30 * 60 * 1000;
@@ -33,7 +33,7 @@ async function load(): Promise<WeatherNow | null> {
   let place = '';
   try {
     const [g] = await Location.reverseGeocodeAsync({ latitude, longitude });
-    place = g?.district || g?.subregion || g?.city || g?.region || '';
+    place = placeName(g);
   } catch {
     // Yer adı alınamazsa yalnızca sıcaklık gösterilir
   }

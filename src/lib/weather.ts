@@ -79,3 +79,135 @@ export async function fetchWeather(lat: number, lon: number, signal?: AbortSigna
   if (!res.ok) throw new Error(`Hava durumu alınamadı (HTTP ${res.status}).`);
   return parseWeatherResponse(await res.json());
 }
+
+/** Ters coğrafi kodlama sonucundan ilçe adını seçer (Android: subregion = ilçe, region = il). */
+export function placeName(
+  g:
+    | {
+        subregion?: string | null;
+        city?: string | null;
+        district?: string | null;
+        region?: string | null;
+      }
+    | null
+    | undefined,
+): string {
+  if (!g) return '';
+  const clean = (s?: string | null) => (s ?? '').replace(/\s+(ilçesi|merkez ilçesi)$/i, '').trim();
+  const isMerkez = (s: string) => /^merkez$/i.test(s);
+  const region = clean(g.region);
+  for (const cand of [clean(g.subregion), clean(g.city)]) {
+    if (!cand) continue;
+    // "Merkez" tek başına bilgi vermez: "Bolu Merkez" gibi gösterilir
+    if (isMerkez(cand)) return region ? `${region} Merkez` : cand;
+    // İl adı ilçe yerine gelmişse sonraki adaya bak
+    if (cand.toLocaleLowerCase('tr-TR') === region.toLocaleLowerCase('tr-TR')) continue;
+    return cand;
+  }
+  // district Türkiye'de genelde mahalledir; ilçe bulunamazsa il gösterilir
+  return region || clean(g.district);
+}
+
+/** Saatlik tahmin (zamanlar epoch ms). */
+export interface HourlyForecast {
+  times: number[];
+  temps: number[];
+  codes: number[];
+}
+
+export function buildForecastUrl(lat: number, lon: number): string {
+  const q = new URLSearchParams({
+    latitude: String(roundCoord(lat)),
+    longitude: String(roundCoord(lon)),
+    hourly: 'temperature_2m,weather_code',
+    forecast_days: '8',
+    timeformat: 'unixtime',
+    timezone: 'auto',
+  });
+  return `https://api.open-meteo.com/v1/forecast?${q.toString()}`;
+}
+
+export function parseForecastResponse(json: unknown): HourlyForecast {
+  const h = (json as { hourly?: Record<string, unknown> } | null)?.hourly;
+  const time = h?.time;
+  const temp = h?.temperature_2m;
+  const code = h?.weather_code;
+  if (!Array.isArray(time) || !Array.isArray(temp) || !Array.isArray(code)) {
+    throw new Error('Hava tahmini yanıtı okunamadı.');
+  }
+  const out: HourlyForecast = { times: [], temps: [], codes: [] };
+  time.forEach((t, i) => {
+    if (typeof t === 'number' && typeof temp[i] === 'number') {
+      out.times.push(t * 1000);
+      out.temps.push(temp[i] as number);
+      out.codes.push(typeof code[i] === 'number' ? (code[i] as number) : 0);
+    }
+  });
+  return out;
+}
+
+export async function fetchForecast(lat: number, lon: number): Promise<HourlyForecast> {
+  const res = await fetch(buildForecastUrl(lat, lon));
+  if (!res.ok) throw new Error(`Hava tahmini alınamadı (HTTP ${res.status}).`);
+  return parseForecastResponse(await res.json());
+}
+
+/** En düşük sıcaklığa göre kısa giyim önerisi (bildirimlerde kullanılır). */
+export function clothingAdvice(t: number): string {
+  if (t <= -5) return 'Dondurucu soğuk: termal içlik, parka, eldiven, bere ve boyunluk giy.';
+  if (t <= 0) return 'İçlik, parka, eldiven ve bere giy.';
+  if (t <= 5) return 'İçlik giy; parka, eldiven ve bereni al.';
+  if (t <= 10) return 'İçlik giy, parkanı al.';
+  if (t <= 16) return 'Polarını al; gece için parkanı yanında bulundur.';
+  if (t <= 24) return 'Hava ılıman.';
+  if (t <= 31) return 'Hava sıcak; bol su iç.';
+  return 'Çok sıcak: bol su iç, güneşten korun.';
+}
+
+/** Yağış/fırtına önceliği: büyük olan daha önemli. */
+function severity(code: number): number {
+  if (code >= 95) return 5;
+  if (isSnow(code)) return 4;
+  if (isRain(code)) return 3;
+  if (code === 45 || code === 48) return 2;
+  return 0;
+}
+
+const isNightHour = (ms: number) => {
+  const h = new Date(ms).getHours();
+  return h >= 20 || h < 7;
+};
+
+export interface ShiftWeather {
+  /** Kısa satır: "Gece -4° · Karlı" */
+  line: string;
+  /** Giyim önerisi ve uyarı */
+  advice: string;
+  /** Hesaplanan en düşük sıcaklık */
+  min: number;
+}
+
+/**
+ * Görev aralığı için tahmini özetler. Aralık gece saatlerini kapsıyorsa gecenin en düşük
+ * sıcaklığı esas alınır. Tahmin aralığı kapsamıyorsa null.
+ */
+export function shiftWeather(f: HourlyForecast | null, start: Date, end: Date): ShiftWeather | null {
+  if (!f) return null;
+  const s = start.getTime() - 30 * 60000;
+  const e = end.getTime();
+  const idx = f.times.map((t, i) => (t >= s && t < e ? i : -1)).filter((i) => i >= 0);
+  if (idx.length === 0) return null;
+  const night = idx.filter((i) => isNightHour(f.times[i]));
+  const basis = night.length > 0 ? night : idx;
+  const min = Math.round(Math.min(...basis.map((i) => f.temps[i])));
+  let worst = f.codes[idx[0]];
+  for (const i of idx) if (severity(f.codes[i]) > severity(worst)) worst = f.codes[i];
+  const cond = severity(worst) > 0 ? describeWeatherCode(worst).label : '';
+  const label = night.length > 0 ? `Gece ${min}°` : `En düşük ${min}°`;
+  let extra = '';
+  if (worst >= 95) extra = ' Fırtına bekleniyor; açık alanda dikkatli ol.';
+  else if (isSnow(worst)) extra = ' Kar bekleniyor; yollar kaygan olabilir.';
+  else if (isRain(worst)) extra = ' Yağmur bekleniyor; yağmurluğunu al.';
+  else if (worst === 45 || worst === 48) extra = ' Sis bekleniyor; görüş düşük olabilir.';
+  return { line: cond ? `${label} · ${cond}` : label, advice: clothingAdvice(min) + extra, min };
+}

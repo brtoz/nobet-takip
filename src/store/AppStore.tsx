@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { AppData, CustomReminder, DateKey, Duty, RotationPattern, Settings, ShiftType, TimeString } from '@/types';
 import { createDefaultData } from '@/lib/defaults';
 import { showAlert } from '@/lib/dialog';
@@ -177,16 +178,37 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         data.duties,
         data.settings.shiftTimes,
         data.settings.notifications,
+        data.settings.weatherEnabled,
       ]),
-    [data.overrides, data.pattern, data.reminders, data.duties, data.settings.shiftTimes, data.settings.notifications],
+    [
+      data.overrides,
+      data.pattern,
+      data.reminders,
+      data.duties,
+      data.settings.shiftTimes,
+      data.settings.notifications,
+      data.settings.weatherEnabled,
+    ],
   );
+  const lastScheduled = useRef(0);
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
+      lastScheduled.current = Date.now();
       rescheduleAll(dataRef.current).catch((e) => reportError('Bildirimler planlanamadı', e));
     }, 1200);
     return () => clearTimeout(t);
   }, [scheduleKey, ready]);
+  // Uygulama öne geldiğinde hava tahmini eskidiyse bildirim metinlerini tazele (en fazla 3 saatte bir)
+  useEffect(() => {
+    if (!ready) return;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || Date.now() - lastScheduled.current < 3 * 60 * 60 * 1000) return;
+      lastScheduled.current = Date.now();
+      rescheduleAll(dataRef.current).catch((e) => reportError('Bildirimler planlanamadı', e));
+    });
+    return () => sub.remove();
+  }, [ready]);
 
   const setShift = useCallback((date: DateKey, input: ShiftInput) => dispatch({ type: 'setShift', date, input }), []);
   const setShiftRange = useCallback(

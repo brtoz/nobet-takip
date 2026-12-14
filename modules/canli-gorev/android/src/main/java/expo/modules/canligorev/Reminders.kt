@@ -11,11 +11,16 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.text.format.DateFormat
+import java.util.Date
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -26,8 +31,13 @@ import org.json.JSONObject
 data class Reminder(
   val id: String,
   val title: String,
+  /** Kapalı bildirimde görünen tek satır */
+  val summary: String,
+  /** Açılınca görünen satırlar (saatler, hava, giyim önerisi) */
   val body: String,
   val at: Long,
+  /** Görevin başlangıcı (ms); gelecekteyse bildirimde geri sayım gösterilir, yoksa 0 */
+  val start: Long,
   /** nobet | mesai | istirahat | gorev | ozel */
   val kind: String,
   val color: Int,
@@ -66,14 +76,29 @@ object ReminderStore {
     return Reminder(
       id = o.optString("id"),
       title = o.optString("title"),
+      summary = o.optString("summary", ""),
       body = o.optString("body"),
       at = o.optLong("at"),
+      start = o.optLong("start", 0L),
       kind = o.optString("kind", "ozel"),
       color = color,
       style = o.optString("style", "standart"),
       badge = o.optString("badge", ""),
     )
   }
+
+  fun toJson(r: Reminder): String = JSONObject()
+    .put("id", r.id)
+    .put("title", r.title)
+    .put("summary", r.summary)
+    .put("body", r.body)
+    .put("at", r.at)
+    .put("start", r.start)
+    .put("kind", r.kind)
+    .put("color", String.format("#%06X", 0xFFFFFF and r.color))
+    .put("style", r.style)
+    .put("badge", r.badge)
+    .toString()
 
   fun alarmCount(context: Context) = prefs(context).getInt(KEY_COUNT, 0)
   fun setAlarmCount(context: Context, n: Int) = prefs(context).edit().putInt(KEY_COUNT, n).apply()
@@ -82,6 +107,11 @@ object ReminderStore {
 object ReminderScheduler {
   const val ACTION_FIRE = "expo.modules.canligorev.HATIRLATMA"
   const val ACTION_DISMISS = "expo.modules.canligorev.SUSTUR"
+  const val ACTION_SNOOZE = "expo.modules.canligorev.ERTELE"
+  const val ACTION_FIRE_ITEM = "expo.modules.canligorev.ERTELENEN"
+  const val EXTRA_ITEM = "item"
+  const val SNOOZE_MINUTES = 10
+  private const val SNOOZE_REQUEST = 30000
   const val EXTRA_ID = "id"
   private const val BASE_REQUEST = 20000
   const val MAX = 64
@@ -98,6 +128,26 @@ object ReminderScheduler {
   fun canExact(context: Context): Boolean {
     val am = context.getSystemService(AlarmManager::class.java)
     return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+  }
+
+  /** Bildirimi 10 dakika sonra yeniden gösterir. */
+  fun snooze(context: Context, r: Reminder, notifId: Int) {
+    val am = context.getSystemService(AlarmManager::class.java)
+    val at = System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L
+    val item = r.copy(at = at)
+    val op = PendingIntent.getBroadcast(
+      context, SNOOZE_REQUEST + (notifId and 0xFFF),
+      Intent(context, ReminderReceiver::class.java)
+        .setAction(ACTION_FIRE_ITEM)
+        .putExtra(EXTRA_ITEM, ReminderStore.toJson(item)),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+    val show = ReminderNotifier.contentIntent(context)
+    when {
+      canExact(context) && show != null -> am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), op)
+      canExact(context) -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op)
+      else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op)
+    }
   }
 
   /** Eski alarmları iptal eder, gelecekteki hatırlatmaları kurar. Kurulan alarm sayısını döner. */
@@ -208,20 +258,35 @@ object ReminderNotifier {
     return if (id != 0) id else context.applicationInfo.icon
   }
 
-  /** Türün renginde, kısa etiketli yuvarlak büyük simge */
-  private fun badgeBitmap(context: Context, color: Int, text: String): Bitmap {
+  private fun darker(color: Int, f: Float = 0.6f): Int = Color.rgb(
+    (Color.red(color) * f).toInt(), (Color.green(color) * f).toInt(), (Color.blue(color) * f).toInt(),
+  )
+
+  /** Türün renginde degrade, yuvarlak köşeli büyük simge: üstte kısa etiket, altta başlangıç saati */
+  private fun badgeBitmap(context: Context, color: Int, text: String, time: String?): Bitmap {
     val size = (64 * context.resources.displayMetrics.density).toInt().coerceAtLeast(96)
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    p.color = color
-    c.drawCircle(size / 2f, size / 2f, size / 2f, p)
+    p.shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), color, darker(color), Shader.TileMode.CLAMP)
+    val r = size * 0.28f
+    c.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), r, r, p)
+    p.shader = null
     p.color = Color.WHITE
     p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     p.textAlign = Paint.Align.CENTER
-    p.textSize = size * (if (text.length > 2) 0.3f else 0.42f)
-    val y = size / 2f - (p.descent() + p.ascent()) / 2f
-    c.drawText(text.ifEmpty { "!" }, size / 2f, y, p)
+    val label = text.ifEmpty { "!" }
+    if (time.isNullOrEmpty()) {
+      p.textSize = size * (if (label.length > 2) 0.3f else 0.42f)
+      c.drawText(label, size / 2f, size / 2f - (p.descent() + p.ascent()) / 2f, p)
+    } else {
+      p.textSize = size * (if (label.length > 2) 0.26f else 0.34f)
+      c.drawText(label, size / 2f, size * 0.47f, p)
+      p.textSize = size * 0.2f
+      p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+      p.alpha = 230
+      c.drawText(time, size / 2f, size * 0.78f, p)
+    }
     return bmp
   }
 
@@ -235,21 +300,42 @@ object ReminderNotifier {
       .setContentTitle(PUBLIC_TITLE)
       .build()
 
+    val now = System.currentTimeMillis()
+    val upcoming = r.start > now
+    val startText = if (r.start > 0) DateFormat.getTimeFormat(context).format(Date(r.start)) else null
     val b = Notification.Builder(context, channel)
       .setSmallIcon(smallIcon(context))
-      .setLargeIcon(badgeBitmap(context, r.color, r.badge))
+      .setLargeIcon(badgeBitmap(context, r.color, r.badge, startText))
       .setColor(r.color)
       .setContentTitle(r.title)
-      .setContentText(r.body)
-      .setStyle(Notification.BigTextStyle().bigText(r.body))
+      .setContentText(r.summary.ifEmpty { r.body.lineSequence().firstOrNull() ?: "" })
+      .setStyle(Notification.BigTextStyle().setBigContentTitle(r.title).bigText(r.body))
       .setSubText(kindName(r.kind))
-      .setWhen(r.at)
       .setShowWhen(true)
       .setAutoCancel(true)
       .setVisibility(Notification.VISIBILITY_PRIVATE)
       .setPublicVersion(public)
       .setCategory(if (r.style == "alarm") Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
+    if (upcoming) {
+      // Başlangıca canlı geri sayım (ör. "59:12")
+      b.setWhen(r.start).setUsesChronometer(true).setChronometerCountDown(true)
+      b.setTimeoutAfter(r.start - now + 60 * 60 * 1000L)
+    } else {
+      b.setWhen(r.at)
+    }
     contentIntent(context)?.let { b.setContentIntent(it) }
+
+    if (r.kind != "istirahat") {
+      val snooze = PendingIntent.getBroadcast(
+        context, notifId + 1,
+        Intent(context, ReminderReceiver::class.java)
+          .setAction(ReminderScheduler.ACTION_SNOOZE)
+          .putExtra("notifId", notifId)
+          .putExtra(ReminderScheduler.EXTRA_ITEM, ReminderStore.toJson(r)),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+      )
+      b.addAction(Notification.Action.Builder(null, "${ReminderScheduler.SNOOZE_MINUTES} dk ertele", snooze).build())
+    }
 
     if (r.style == "alarm") {
       // Susturana kadar çalar; "Sustur" düğmesi
@@ -280,6 +366,20 @@ class ReminderReceiver : BroadcastReceiver() {
         // 30 dakikadan eski kaçırılmış hatırlatmayı gösterme (ör. telefon uzun süre kapalı kaldıysa)
         if (System.currentTimeMillis() - r.at > 30 * 60 * 1000L) return
         ReminderNotifier.show(context, r)
+      }
+      ReminderScheduler.ACTION_FIRE_ITEM -> {
+        val r = ReminderStore.parse(
+          intent.getStringExtra(ReminderScheduler.EXTRA_ITEM)?.let { runCatching { JSONObject(it) }.getOrNull() },
+        ) ?: return
+        ReminderNotifier.show(context, r)
+      }
+      ReminderScheduler.ACTION_SNOOZE -> {
+        val notifId = intent.getIntExtra("notifId", 0)
+        context.getSystemService(NotificationManager::class.java).cancel(notifId)
+        val r = ReminderStore.parse(
+          intent.getStringExtra(ReminderScheduler.EXTRA_ITEM)?.let { runCatching { JSONObject(it) }.getOrNull() },
+        ) ?: return
+        ReminderScheduler.snooze(context, r, notifId)
       }
       ReminderScheduler.ACTION_DISMISS -> {
         val notifId = intent.getIntExtra("notifId", 0)

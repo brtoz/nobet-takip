@@ -28,7 +28,6 @@ import {
   type ShiftSystem,
 } from '@/lib/systems';
 import { useAppStore } from '@/store/AppStore';
-import { useHaptics } from '@/hooks/useHaptics';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather';
 import { font, radius, spacing, fs } from '@/theme';
@@ -41,14 +40,12 @@ export default function SetupScreen() {
   const { data, setPattern, updateSettings } = useAppStore();
   const c = useTheme();
   const sc = useShiftColors();
-  const { tap, success } = useHaptics();
   const firstRun = !data.settings.onboardingDone;
   const todayKey = toDateKey(new Date());
 
   const [history, setHistory] = useState<Step[]>([adim === 'bul' ? 'bul' : 'sistem']);
   const step = history[history.length - 1];
   const go = (s: Step) => {
-    tap();
     setHistory((h) => [...h, s]);
   };
   const back = () => {
@@ -80,7 +77,6 @@ export default function SetupScreen() {
     go('gun');
   };
   const openCustom = () => {
-    tap();
     setCustomPending(true);
     router.push({ pathname: '/duzen', params: { kurulum: '1' } });
   };
@@ -107,7 +103,6 @@ export default function SetupScreen() {
     }
     updateSettings({ onboardingDone: true, userName: name.trim(), weatherEnabled: weather });
     if (weather) refreshWeatherNow();
-    success();
     router.replace('/');
   };
 
@@ -298,6 +293,7 @@ export default function SetupScreen() {
                           ok
                             ? 'Hatırlatmalar zamanında gelecek.'
                             : 'Telefon ayarlarından bildirim izni verebilirsiniz.',
+                          ok ? 'success' : 'warning',
                         ),
                       )
                     }
@@ -307,7 +303,7 @@ export default function SetupScreen() {
                     icon="paper-plane-outline"
                     variant="secondary"
                     onPress={() =>
-                      void sendTestNotification().catch((e) =>
+                      void sendTestNotification(data).catch((e) =>
                         showAlert('Bildirim gönderilemedi', e instanceof Error ? e.message : String(e)),
                       )
                     }
@@ -405,7 +401,6 @@ function Detector({
 }) {
   const c = useTheme();
   const sc = useShiftColors();
-  const { tap } = useHaptics();
   const [brush, setBrush] = useState<ShiftType>('NOBET');
   const [marks, setMarks] = useState<Record<DateKey, ShiftType>>({});
   const [weeks, setWeeks] = useState(4);
@@ -421,7 +416,6 @@ function Detector({
 
   const toggle = (d: DateKey) => {
     if (d > todayKey) return;
-    tap();
     setShow(false);
     setMarks((m) => {
       const next = { ...m };

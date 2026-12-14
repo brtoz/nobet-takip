@@ -107,9 +107,9 @@ export default function NotificationsScreen() {
     setTitle('');
   };
 
-  const test = async (style: NotificationStyle) => {
+  const test = async (style: NotificationStyle, kind: 'nobet' | 'mesai') => {
     try {
-      await sendTestNotification(style, 'nobet');
+      await sendTestNotification(data, style, kind);
     } catch (e) {
       showAlert('Bildirim gönderilemedi', e instanceof Error ? e.message : String(e));
     }
@@ -121,6 +121,7 @@ export default function NotificationsScreen() {
       showAlert(
         'Zaman testi kuruldu',
         `Bildirim tam ${formatClock(at)} saatinde gelmeli. Ekranı kilitleyip bekleyin; gecikirse “Pil kısıtlamasını kaldır” ve “Otomatik başlatma” ayarlarını açın.`,
+        'success',
       );
     } catch (e) {
       showAlert('Kurulamadı', e instanceof Error ? e.message : String(e));
@@ -184,18 +185,18 @@ export default function NotificationsScreen() {
         <View style={styles.testRow}>
           <View style={{ flex: 1 }}>
             <Button
-              title="Test: Genel"
-              icon="notifications-outline"
+              title="Örnek: Mesai"
+              icon="briefcase-outline"
               variant="secondary"
-              onPress={() => test(n.style)}
+              onPress={() => test(n.style, 'mesai')}
             />
           </View>
           <View style={{ flex: 1 }}>
             <Button
-              title="Test: Nöbet"
+              title="Örnek: Nöbet"
               icon="shield-half-outline"
               variant="secondary"
-              onPress={() => test(n.nobetStyle)}
+              onPress={() => test(n.nobetStyle, 'nobet')}
             />
           </View>
         </View>

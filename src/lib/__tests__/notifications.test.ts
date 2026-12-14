@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { createDefaultData } from '../defaults';
-import { planNotifications } from '../notifications';
+import { planNotifications, sampleNotification } from '../notifications';
 
 describe('bildirim planı', () => {
   const base = () => {
@@ -63,5 +63,56 @@ describe('bildirim tarzları', () => {
       expect(p.title).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(p.title.length).toBeLessThanOrEqual(32);
     }
+  });
+});
+
+describe('hava durumuna göre bildirim', () => {
+  // 14 Aralık 08:00'den başlayan 30 saatlik saatlik tahmin; gece saatleri -4°, gündüz 3°
+  const forecast = (code = 3) => {
+    const t0 = new Date(2026, 11, 14, 0, 0).getTime();
+    const times: number[] = [];
+    const temps: number[] = [];
+    const codes: number[] = [];
+    for (let h = 0; h < 60; h++) {
+      const at = t0 + h * 3600_000;
+      const hour = new Date(at).getHours();
+      times.push(at);
+      temps.push(hour >= 20 || hour < 7 ? -4 : 3);
+      codes.push(code);
+    }
+    return { times, temps, codes };
+  };
+
+  test('nöbet gece sıcaklığına göre giyim önerisi içerir', () => {
+    const d = createDefaultData();
+    d.pattern = { enabled: true, startDate: '2026-12-14', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
+    const plan = planNotifications(d, new Date(2026, 11, 13, 6, 0), forecast(73));
+    const nobet = plan.find((p) => p.id === 'nobet-2026-12-14')!;
+    expect(nobet.summary).toBe('08:00–08:00 · Gece -4° · Karlı');
+    expect(nobet.body.split('\n')).toEqual([
+      'Nöbet 08:00–08:00 (24 saat)',
+      'Hava: Gece -4° · Karlı',
+      'İçlik, parka, eldiven ve bere giy. Kar bekleniyor; yollar kaygan olabilir.',
+    ]);
+    expect(nobet.start).toEqual(new Date(2026, 11, 14, 8, 0));
+  });
+
+  test('tahmin yoksa yalnızca saatler yazılır', () => {
+    const d = createDefaultData();
+    d.pattern = { enabled: true, startDate: '2026-12-14', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
+    const nobet = planNotifications(d, new Date(2026, 11, 13, 6, 0)).find((p) => p.id === 'nobet-2026-12-14')!;
+    expect(nobet.summary).toBe('08:00–08:00 (24 saat)');
+    expect(nobet.body).toBe('Nöbet 08:00–08:00 (24 saat)');
+  });
+
+  test('örnek test bildirimi gerçek bir nöbet gibi görünür', async () => {
+    const d = createDefaultData();
+    const now = new Date(2026, 11, 14, 6, 59, 30);
+    const item = await sampleNotification(d, 'alarm', 'nobet', now, forecast());
+    expect(item.title).toBe('Nöbet 1 saat sonra');
+    expect(item.start).toEqual(new Date(2026, 11, 14, 8, 0));
+    expect(item.body.split('\n')[0]).toBe('Nöbet 08:00–08:00 (24 saat)');
+    expect(item.body).toContain('Gece -4°');
+    expect(item.style).toBe('alarm');
   });
 });

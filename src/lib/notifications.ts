@@ -8,6 +8,8 @@ import { formatClock, formatDurationHuman, toDateKey } from './date';
 import { fromLocalIso } from './duties';
 import { syncLiveShift } from './liveSync';
 import { occurrencesInRange } from './schedule';
+import { shiftWeather, type HourlyForecast } from './weather';
+import { forecastForNotifications } from './weatherCache';
 
 const CHANNEL_ID = 'vardiya';
 /** Android tek uygulama için zamanlanmış alarm sayısını sınırlar; güvenli pencere. */
@@ -58,7 +60,12 @@ export interface PlannedNotification {
   id: string;
   /** Akıllı saat/bileklikte de okunsun diye kısa ve emojisiz */
   title: string;
+  /** Kapalı bildirimde görünen tek satır (ör. "08:00–08:00 · Gece -4°") */
+  summary: string;
+  /** Açılınca görünen satırlar: saatler, hava, giyim önerisi */
   body: string;
+  /** Görevin başlangıcı: bildirimde geri sayım gösterilir */
+  start?: Date;
   at: Date;
   kind: ReminderKind;
   color: string;
@@ -71,8 +78,31 @@ const lead = (min: number) => (min > 0 ? `${formatDurationHuman(min)} sonra` : '
 const range = (start: Date, end: Date) =>
   `${formatClock(start)}–${formatClock(end)} (${formatDurationHuman(Math.round((end.getTime() - start.getTime()) / 60000))})`;
 
+const hours = (start: Date, end: Date) => `${formatClock(start)}–${formatClock(end)}`;
+
+/** Görev bildirimi içeriği: kısa özet + saatler, hava ve giyim önerisi satırları. */
+export function shiftContent(
+  name: string,
+  start: Date,
+  end: Date,
+  forecast: HourlyForecast | null,
+): Pick<PlannedNotification, 'summary' | 'body' | 'start'> {
+  const w = shiftWeather(forecast, start, end);
+  const lines = [`${name} ${range(start, end)}`];
+  if (w) lines.push(`Hava: ${w.line}`, w.advice);
+  return {
+    summary: w ? `${hours(start, end)} · ${w.line}` : range(start, end),
+    body: lines.join('\n'),
+    start,
+  };
+}
+
 /** Saf fonksiyon: hangi bildirimlerin ne zaman gönderileceğini hesaplar (test edilebilir). */
-export function planNotifications(data: AppData, now: Date): PlannedNotification[] {
+export function planNotifications(
+  data: AppData,
+  now: Date,
+  forecast: HourlyForecast | null = null,
+): PlannedNotification[] {
   const n = data.settings.notifications;
   if (!n.enabled) return [];
   const plan: PlannedNotification[] = [];
@@ -86,7 +116,7 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
       plan.push({
         id: `nobet-${o.date}`,
         title: n.nobetMinutes > 0 ? `Nöbet ${lead(n.nobetMinutes)}` : 'Nöbet başlıyor',
-        body: `Nöbet ${range(o.start, o.end)}`,
+        ...shiftContent('Nöbet', o.start, o.end, forecast),
         at: new Date(o.start.getTime() - n.nobetMinutes * 60000),
         kind: 'nobet',
         color: c.main,
@@ -99,7 +129,7 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
       plan.push({
         id: `mesai-${o.date}`,
         title: n.mesaiMinutes > 0 ? `${name} ${lead(n.mesaiMinutes)}` : `${name} başlıyor`,
-        body: `${name} ${range(o.start, o.end)}`,
+        ...shiftContent(name, o.start, o.end, forecast),
         at: new Date(o.start.getTime() - n.mesaiMinutes * 60000),
         kind: 'mesai',
         color: c.main,
@@ -111,6 +141,7 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
       plan.push({
         id: `istirahat-${o.date}`,
         title: 'İstirahat başladı',
+        summary: `${formatClock(o.end)} saatine kadar`,
         body: `İyi dinlenmeler. İstirahat ${formatClock(o.end)} saatine kadar.`,
         at: o.start,
         kind: 'istirahat',
@@ -128,7 +159,7 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
       plan.push({
         id: `gorev-${d.id}`,
         title: n.dutyMinutes > 0 ? `${name} ${lead(n.dutyMinutes)}` : `${name} başlıyor`,
-        body: `${c.label} ${range(start, fromLocalIso(d.end))}`,
+        ...shiftContent(c.label, start, fromLocalIso(d.end), forecast),
         at: new Date(start.getTime() - n.dutyMinutes * 60000),
         kind: 'gorev',
         color: c.main,
@@ -143,6 +174,7 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
       plan.push({
         id: `ozel-${r.id}`,
         title: 'Hatırlatma',
+        summary: r.title,
         body: r.title,
         at: new Date(r.at),
         kind: 'ozel',
@@ -161,8 +193,10 @@ export function planNotifications(data: AppData, now: Date): PlannedNotification
 const toNative = (p: PlannedNotification) => ({
   id: p.id,
   title: p.title,
+  summary: p.summary,
   body: p.body,
   at: p.at.getTime(),
+  start: p.start ? p.start.getTime() : 0,
   kind: p.kind,
   color: p.color,
   style: p.style,
@@ -182,7 +216,10 @@ export async function rescheduleAll(data: AppData, extra: PlannedNotification[] 
   await Notifications.cancelAllScheduledNotificationsAsync();
   const n = data.settings.notifications;
   const perm = await Notifications.getPermissionsAsync();
-  const plan = n.enabled && perm.granted ? [...planNotifications(data, new Date()), ...extra] : extra;
+  const on = n.enabled && perm.granted;
+  // Hava durumu açıksa görev saatlerine göre tahmin ve giyim önerisi eklenir
+  const forecast = on && data.settings.weatherEnabled ? await forecastForNotifications().catch(() => null) : null;
+  const plan = on ? [...planNotifications(data, new Date(), forecast), ...extra] : extra;
 
   if (nativeReminders()) {
     // Android: AlarmManager.setAlarmClock ile doğrudan; Doze/pil tasarrufunda ertelenmez
@@ -223,26 +260,19 @@ export async function requestExactAlarm(): Promise<boolean> {
   }
 }
 
-const STYLE_NAMES: Record<NotificationStyle, string> = { standart: 'Standart', alarm: 'Alarm', sessiz: 'Sessiz' };
-
-/** Seçilen tarzda bildirimi hemen gösterir. */
+/**
+ * Örnek bildirimi hemen gösterir: ayarlardaki süre kadar sonra başlayan gerçek bir nöbet/görev
+ * varmış gibi, saatler ve (açıksa) hava durumuna göre giyim önerisiyle.
+ */
 export async function sendTestNotification(
+  data: AppData,
   style: NotificationStyle = 'standart',
-  kind: ReminderKind = 'nobet',
+  kind: 'nobet' | 'mesai' = 'nobet',
 ): Promise<void> {
   if (!notificationsSupported) throw new Error('Bildirimler yalnızca mobil cihazda desteklenir.');
   const ok = await requestPermission();
   if (!ok) throw new Error('Bildirim izni verilmedi. Telefon ayarlarından izin verebilirsiniz.');
-  const item: PlannedNotification = {
-    id: `test-${Date.now()}`,
-    title: `Test: ${STYLE_NAMES[style]} bildirim`,
-    body: 'Bildirimler çalışıyor. Akıllı saat veya bileklikte de bu yazı görünmeli.',
-    at: new Date(),
-    kind,
-    color: kind === 'nobet' ? shiftColors.NOBET.main : shiftColors.MESAI.main,
-    badge: kind === 'nobet' ? 'N' : 'M',
-    style,
-  };
+  const item = await sampleNotification(data, style, kind, new Date());
   if (nativeReminders()) {
     CanliGorev!.showReminder(JSON.stringify(toNative(item)));
     return;
@@ -254,6 +284,45 @@ export async function sendTestNotification(
   });
 }
 
+/** Örnek bildirim içeriği (test edilebilir; tahmin verilmezse önbellekten okunur). */
+export async function sampleNotification(
+  data: AppData,
+  style: NotificationStyle,
+  kind: 'nobet' | 'mesai',
+  now: Date,
+  forecast?: HourlyForecast | null,
+): Promise<PlannedNotification> {
+  const n = data.settings.notifications;
+  const type = kind === 'nobet' ? 'NOBET' : 'MESAI';
+  const minutes = kind === 'nobet' ? n.nobetMinutes : n.mesaiMinutes;
+  const t = data.settings.shiftTimes[type];
+  const [sh, sm] = t.start.split(':').map(Number);
+  const [eh, em] = t.end.split(':').map(Number);
+  let dur = eh * 60 + em - (sh * 60 + sm);
+  if (dur <= 0) dur += 24 * 60;
+  // Başlangıç: şimdiden ayarlardaki süre kadar sonra, dakika başına yuvarlanmış
+  const start = new Date(Math.ceil((now.getTime() + Math.max(minutes, 1) * 60000) / 60000) * 60000);
+  const end = new Date(start.getTime() + dur * 60000);
+  const f =
+    forecast !== undefined
+      ? forecast
+      : data.settings.weatherEnabled
+        ? await forecastForNotifications().catch(() => null)
+        : null;
+  const name = kind === 'nobet' ? 'Nöbet' : 'Mesai';
+  const c = shiftColors[type];
+  return {
+    id: `test-${now.getTime()}`,
+    title: minutes > 0 ? `${name} ${lead(minutes)}` : `${name} başlıyor`,
+    ...shiftContent(name, start, end, f),
+    at: now,
+    kind,
+    color: c.main,
+    badge: kind === 'nobet' ? 'N' : 'M',
+    style,
+  };
+}
+
 /** Zamanlama doğruluğunu sınamak için 1 dakika sonrasına test hatırlatması kurar. */
 export async function scheduleTimingTest(data: AppData, style: NotificationStyle): Promise<Date> {
   const ok = await requestPermission();
@@ -263,6 +332,7 @@ export async function scheduleTimingTest(data: AppData, style: NotificationStyle
     {
       id: `zaman-testi-${at.getTime()}`,
       title: `Zaman testi ${formatClock(at)}`,
+      summary: `Tam ${formatClock(at)} saatinde gelmeli`,
       body: `Bu bildirim tam ${formatClock(at)} saatinde gelmeli. Ekranı kapatıp bekleyin.`,
       at,
       kind: 'ozel',
