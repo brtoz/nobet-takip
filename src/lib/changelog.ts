@@ -10,6 +10,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.8',
+    date: 'Aralık 2026',
+    notes: [
+      'Kıyafet önerileri kaldırıldı; hava 0° ve altındaysa araç kullanımı için buzlanma ve kar uyarısı verilir',
+      'Konum kapalıyken uygulama açıldığında "Konumu aç" penceresinin tekrar tekrar çıkması düzeltildi',
+    ],
+  },
+  {
     version: '1.0.7',
     date: 'Aralık 2026',
     notes: [
