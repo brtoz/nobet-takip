@@ -11,7 +11,14 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { ShiftBadge } from '@/components/ShiftBadge';
-import { formatClock, formatCountdown, formatDayLabel, formatDurationHuman, formatShortDate } from '@/lib/date';
+import {
+  formatClock,
+  formatClockRange,
+  formatCountdown,
+  formatDayLabel,
+  formatDurationHuman,
+  formatShortDate,
+} from '@/lib/date';
 import { nextOccurrence } from '@/lib/schedule';
 import { useLiveStatus } from '@/hooks/useSchedule';
 import { useNow } from '@/hooks/useNow';
@@ -102,8 +109,7 @@ export default function CountersScreen() {
                   {p.label} {o === next ? <Text style={{ color: c.gold }}>· sıradaki</Text> : null}
                 </Text>
                 <Text style={[font.small, { color: c.textMuted }]}>
-                  {formatDayLabel(o.date, todayKey)}, {formatShortDate(o.date)} · {formatClock(o.start)}–
-                  {formatClock(o.end)} ·{' '}
+                  {formatDayLabel(o.date, todayKey)}, {formatShortDate(o.date)} · {formatClockRange(o.start, o.end)} ·{' '}
                   {formatDurationHuman(Math.round((o.end.getTime() - o.start.getTime()) / 60000))}
                 </Text>
               </View>

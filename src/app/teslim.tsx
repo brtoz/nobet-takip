@@ -178,8 +178,9 @@ export default function DeliverySetupScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[font.caption, { color: c.textFaint }]}>ADIM {i + 1}</Text>
               <Text style={[font.heading, { color: c.text }]}>{s.title}</Text>
+              {/* Durum başlığın altında: dar ekranda uzun başlıklar kelime ortasından bölünmesin */}
+              <StatusPill status={s.status} />
             </View>
-            <StatusPill status={s.status} />
           </View>
           <Text style={[font.small, { color: c.textMuted }]}>{s.text}</Text>
           {s.status !== 'ok' && <Button title={s.action} variant="secondary" onPress={s.onPress} />}
@@ -242,6 +243,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
+    alignSelf: 'flex-start',
+    marginTop: 4,
     borderRadius: radius.pill,
     borderWidth: 1,
   },

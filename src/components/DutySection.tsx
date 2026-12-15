@@ -7,7 +7,7 @@ import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { PressableScale } from '@/components/PressableScale';
 import { ProgressBar } from '@/components/ProgressBar';
-import { formatClock, formatCountdown, formatDayLabel, formatShortDate, toDateKey } from '@/lib/date';
+import { formatClock, formatClockRange, formatCountdown, formatDayLabel, formatShortDate, toDateKey } from '@/lib/date';
 import { confirmAction } from '@/lib/dialog';
 import { fromLocalIso } from '@/lib/duties';
 import { useTheme } from '@/hooks/useTheme';
@@ -47,7 +47,7 @@ export function DutySection({ now }: { now: Date }) {
 
   const when = (t: Timed) => {
     const day = toDateKey(t.start);
-    return `${formatDayLabel(day, todayKey)}, ${formatShortDate(day)} · ${formatClock(t.start)}–${formatClock(t.end)}`;
+    return `${formatDayLabel(day, todayKey)}, ${formatShortDate(day)} · ${formatClockRange(t.start, t.end)}`;
   };
 
   return (
@@ -96,7 +96,12 @@ export function DutySection({ now }: { now: Date }) {
                   <MaterialCommunityIcons name={p.icon} size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>
+                  <Text
+                    style={[font.body, { color: c.text, fontWeight: '700' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
                     {p.label}
                   </Text>
                   <Text style={[font.small, { color: p.main, fontWeight: '700' }]} numberOfLines={2}>
@@ -132,7 +137,12 @@ export function DutySection({ now }: { now: Date }) {
                   <MaterialCommunityIcons name={p.icon} size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>
+                  <Text
+                    style={[font.body, { color: c.text, fontWeight: '700' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
                     {p.label}
                   </Text>
                   <Text style={[font.small, { color: c.textMuted }]} numberOfLines={2}>

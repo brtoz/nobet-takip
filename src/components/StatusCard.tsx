@@ -47,7 +47,12 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
           <View style={styles.weatherRow} accessibilityLabel={`Hava ${wInfo.label}, ${weather.temperature} derece`}>
             <View style={styles.inline}>
               {!!weather.place && <Ionicons name="location" size={14} color="#fff" />}
-              <Text style={[font.small, styles.white, { fontWeight: '700' }]} numberOfLines={1}>
+              <Text
+                style={[font.small, styles.white, { fontWeight: '700' }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {weather.place ? `${weather.place} · ` : ''}
                 <Text style={styles.dim}>{wInfo.label}</Text>
               </Text>

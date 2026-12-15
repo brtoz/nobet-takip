@@ -16,7 +16,7 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
       <View style={{ flex: 1 }}>
-        <Text style={[font.title, { color: c.text }]} numberOfLines={1}>
+        <Text style={[font.title, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {title}
         </Text>
         {subtitle ? <Text style={[font.small, { color: c.textMuted }]}>{subtitle}</Text> : null}

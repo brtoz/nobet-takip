@@ -41,7 +41,7 @@ const PRIVACY: [Icon, string][] = [
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.8';
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.9';
   const [latest, ...older] = CHANGELOG;
 
   return (
@@ -66,7 +66,12 @@ export default function AboutScreen() {
               <View style={[styles.featureIcon, { backgroundColor: f.color }]}>
                 <Ionicons name={f.icon} size={18} color="#fff" />
               </View>
-              <Text style={[font.body, { color: c.text, fontWeight: '700' }]} numberOfLines={1}>
+              <Text
+                style={[font.body, { color: c.text, fontWeight: '700' }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {f.title}
               </Text>
               <Text style={[font.small, { color: c.textMuted }]} numberOfLines={4}>

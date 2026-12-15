@@ -167,7 +167,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
     ...base,
     name: 'gece',
     label: 'Gece Mavisi',
-    hint: 'Daha yumuşak, gri-mavi tonlar',
+    hint: 'Daha yumuşak, griye çalan mavi tonlar',
     textMuted: '#9AA3C7',
     textFaint: '#5D6690',
     background: '#080D23',

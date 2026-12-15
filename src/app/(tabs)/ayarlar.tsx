@@ -214,7 +214,12 @@ function ThemePicker({ value, onChange }: { value: ThemeName; onChange: (t: Them
               <View style={[styles.previewLine, { backgroundColor: t.textMuted, width: '55%' }]} />
             </View>
             <View style={styles.themeTitle}>
-              <Text style={[font.body, { color: c.text, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
+              <Text
+                style={[font.body, { color: c.text, fontWeight: '700', flex: 1 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {t.label}
               </Text>
               {active && <Ionicons name="checkmark-circle" size={18} color={c.accent} />}

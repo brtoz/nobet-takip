@@ -126,6 +126,11 @@ export function formatClock(d: Date): string {
   return formatTime(d.getHours(), d.getMinutes());
 }
 
+/** "13:00–15:00"; görünmez kelime birleştiricilerle dar ekranda tire yerinden bölünmez. */
+export function formatClockRange(start: Date, end: Date): string {
+  return `${formatClock(start)}\u2060–\u2060${formatClock(end)}`;
+}
+
 export interface DurationParts {
   days: number;
   hours: number;
