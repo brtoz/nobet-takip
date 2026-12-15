@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { DateKey, ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
 import { Card } from '@/components/Card';
@@ -15,7 +15,7 @@ import { occurrenceFor, patternTypeFor } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing, fs } from '@/theme';
+import { font, radius, spacing, fs, tileFont } from '@/theme';
 
 export default function DayScreen() {
   const params = useLocalSearchParams<{ date: string }>();
@@ -24,6 +24,8 @@ export default function DayScreen() {
   const c = useTheme();
   const sc = useShiftColors();
   const todayKey = toDateKey(new Date());
+  const { width } = useWindowDimensions();
+  const labelSize = tileFont(width, SHIFT_TYPES.length, 6, Math.max(...SHIFT_TYPES.map((t) => sc[t].label.length)));
   const occ = useMemo(() => occurrenceFor(data, date), [data, date]);
   const patternType = patternTypeFor(data.pattern, date);
   const hasOverride = Boolean(data.overrides[date]);
@@ -92,8 +94,16 @@ export default function DayScreen() {
                 ]}
               >
                 <ShiftIcon type={t} size={34} variant={active ? 'solid' : 'soft'} />
-                <Text style={[font.caption, { color: p.light, fontSize: fs(10) }]}>{p.label}</Text>
-                <Text style={[font.small, { color: c.textFaint, fontSize: fs(11) }]}>
+                {/* Dar kutularda uzun adlar (İSTİRAHAT) alt satıra bölünmesin; sığmazsa yazı küçülür */}
+                <Text
+                  style={[font.caption, styles.tileLabel, { color: p.light, fontSize: labelSize }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                >
+                  {p.label}
+                </Text>
+                <Text style={[font.small, { color: c.textFaint, fontSize: fs(11), textAlign: 'center' }]}>
                   {data.settings.shiftTimes[t].start}–{data.settings.shiftTimes[t].end}
                 </Text>
               </PressableScale>
@@ -114,14 +124,16 @@ export default function DayScreen() {
 
 const styles = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  quickRow: { flexDirection: 'row', gap: spacing.sm },
+  quickRow: { flexDirection: 'row', gap: 6 },
   quick: {
     flex: 1,
     alignItems: 'center',
     gap: 6,
     paddingVertical: spacing.md,
+    paddingHorizontal: 2,
     borderRadius: radius.md,
     borderWidth: 1.5,
   },
+  tileLabel: { letterSpacing: 0, alignSelf: 'stretch', textAlign: 'center' },
   restore: { borderWidth: 1, borderRadius: radius.md, paddingVertical: 12 },
 });

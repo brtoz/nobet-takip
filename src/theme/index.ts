@@ -13,6 +13,19 @@ export const fontScale = Math.max(0.85, Math.min(1, screenWidth / 390)) * (syste
 /** Ekrana göre ölçeklenmiş yazı boyutu */
 export const fs = (size: number): number => Math.round(size * fontScale * 2) / 2;
 
+/**
+ * Yan yana eşit kutulardaki büyük harfli etiketler için yazı boyutu: en uzun etiket
+ * (ör. İSTİRAHAT) kutuya tek satırda sığacak kadar küçültülür, en fazla fs(max).
+ * Kutu genişliği: kart içi alan (ekran − sayfa ve kart kenar boşlukları) − aralıklar.
+ */
+export function tileFont(screenW: number, columns: number, gap: number, longest: number, max = 10): number {
+  const inner = screenW - 2 * spacing.lg - 2 * spacing.lg - 2 - (columns - 1) * gap;
+  const tile = inner / columns - 4 - 3; // kutu kenarı + iç boşluk
+  // Kalın büyük harf ≈ 0,72 em; Android'in daha geniş yazı tipi için %8 pay
+  const fit = tile / (longest * 0.72 * 1.08);
+  return Math.max(7, Math.min(fs(max), Math.floor(fit * 2) / 2));
+}
+
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
 
 export const radius = { sm: 10, md: 14, lg: 20, xl: 26, pill: 999 } as const;

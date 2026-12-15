@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import type { DateKey, RotationPattern, ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
@@ -26,7 +26,7 @@ import {
 import { confirmAction, showAlert } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { font, radius, spacing, fs } from '@/theme';
+import { font, radius, spacing, fs, tileFont } from '@/theme';
 
 const PRESETS = SHIFT_SYSTEMS.map((sys) => ({
   id: sys.id,
@@ -40,6 +40,8 @@ export default function PatternScreen() {
   const { kurulum } = useLocalSearchParams<{ kurulum?: string }>();
   const c = useTheme();
   const sc = useShiftColors();
+  const { width } = useWindowDimensions();
+  const labelSize = tileFont(width, SHIFT_TYPES.length, 6, Math.max(...SHIFT_TYPES.map((t) => sc[t].label.length)));
   const existing = data.pattern;
   // Kayıtlı başlangıç geçmişe çekilmiş olabilir; kullanıcıya bugüne en yakın döngü başı gösterilir
   const [startDate, setStartDate] = useState<DateKey>(() =>
@@ -166,8 +168,28 @@ export default function PatternScreen() {
                 style={[styles.addBtn, { borderColor: sc[t].border, backgroundColor: c.surfaceHigh }]}
                 accessibilityLabel={`${sc[t].label} ekle`}
               >
-                <ShiftIcon type={t} size={28} />
-                <Text style={[font.caption, { color: sc[t].light, fontSize: fs(10) }]}>+ {sc[t].label}</Text>
+                <View>
+                  <ShiftIcon type={t} size={28} />
+                  <Ionicons name="add-circle" size={14} color={sc[t].light} style={styles.addBadge} />
+                </View>
+                {/* "+" simgede; dar kutuda uzun adlar bölünmesin, sığmazsa yazı küçülür */}
+                <Text
+                  style={[
+                    font.caption,
+                    {
+                      color: sc[t].light,
+                      fontSize: labelSize,
+                      letterSpacing: 0,
+                      alignSelf: 'stretch',
+                      textAlign: 'center',
+                    },
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                >
+                  {sc[t].label}
+                </Text>
               </PressableScale>
             ))}
           </View>
@@ -248,7 +270,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
   },
-  addRow: { flexDirection: 'row', gap: spacing.sm },
+  addRow: { flexDirection: 'row', gap: 6 },
+  addBadge: { position: 'absolute', right: -6, top: -6 },
   addBtn: {
     flex: 1,
     alignItems: 'center',
@@ -256,6 +279,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
     paddingVertical: spacing.sm + 2,
+    paddingHorizontal: 2,
   },
   preview: { flexDirection: 'row', flexWrap: 'wrap' },
   previewCell: { width: `${100 / 7}%`, alignItems: 'center', gap: 4, paddingVertical: 4 },
