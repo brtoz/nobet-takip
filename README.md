@@ -54,7 +54,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
 - **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım ve “10 dk ertele” düğmesi. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
-- **Hava durumuna göre öneri:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı ve giyim önerisi yer alır; ör. 0° altında “İçlik, parka, eldiven ve bere giy”.
+- **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
 - **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
 - **Temalar:** Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
 - **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
@@ -90,7 +90,7 @@ src/
 │   ├── date.ts              # Tarih/saat yardımcıları
 │   ├── schedule.ts          # Vardiya çözümleme, aktif/sonraki görev, istatistik
 │   ├── systems.ts           # Hazır vardiya sistemleri ve sistem bulma
-│   ├── weather.ts           # Hava durumu ve tahmin (Open-Meteo, yuvarlanmış konum), giyim önerisi
+│   ├── weather.ts           # Hava durumu ve tahmin (Open-Meteo, yuvarlanmış konum), buzlanma uyarısı
 │   ├── weatherCache.ts      # Widget ve bildirimler için cihazdaki hava önbelleği
 │   ├── dialog.ts            # Uyarı/onay pencereleri
 │   ├── deviceSettings.ts    # Pil kısıtlaması ve otomatik başlatma ekranları

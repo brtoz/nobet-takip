@@ -83,7 +83,7 @@ describe('hava durumuna göre bildirim', () => {
     return { times, temps, codes };
   };
 
-  test('nöbet gece sıcaklığına göre giyim önerisi içerir', () => {
+  test('nöbet gece donunda kar ve buzlanma uyarısı içerir', () => {
     const d = createDefaultData();
     d.pattern = { enabled: true, startDate: '2026-12-14', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
     const plan = planNotifications(d, new Date(2026, 11, 13, 6, 0), forecast(73));
@@ -92,7 +92,7 @@ describe('hava durumuna göre bildirim', () => {
     expect(nobet.body.split('\n')).toEqual([
       'Nöbet 08:00–08:00 (24 saat)',
       'Hava: Gece -4° · Karlı',
-      'İçlik, parka, eldiven ve bere giy. Kar bekleniyor; yollar kaygan olabilir.',
+      'Kar ve buzlanma riski: araç kullanırken yavaş git, takip mesafesini artır.',
     ]);
     expect(nobet.start).toEqual(new Date(2026, 11, 14, 8, 0));
   });

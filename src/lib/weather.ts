@@ -31,24 +31,19 @@ export function describeWeatherCode(code: number, isDay = true): { label: string
 const isSnow = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
 const isRain = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82);
 
-/** Görev öncesi giyim/hazırlık önerisi: sıcaklığa göre kıyafet + yağışa göre ek uyarı. */
-export function weatherTip(temperature: number, code: number): string {
-  let wear: string;
-  if (temperature <= -5) wear = 'Dondurucu soğuk! Bere, boyunluk, eldiven, termal içlik ve parkanı giy.';
-  else if (temperature <= 0) wear = 'Ayaz kesiyor! Bere, boyunluk, eldiven, termal içlik ve parkanı giy.';
-  else if (temperature <= 5) wear = 'Hava çok soğuk; içlik, bere ve eldiven giy, parkanı al.';
-  else if (temperature <= 10) wear = 'Hava soğuk; içlik giy, parkanı ve boyunluğunu al.';
-  else if (temperature <= 16) wear = 'Serin bir gün; üstüne polarını al, akşama parkanı yanına al.';
-  else if (temperature <= 24) wear = 'Hava ılıman; rahat bir gün.';
-  else if (temperature <= 31) wear = 'Hava sıcak; bol su iç, ince giyin.';
-  else wear = 'Çok sıcak! Bol su iç, güneşten korun, şapka tak.';
+/**
+ * Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma (kar bekleniyorsa kar ve buzlanma)
+ * uyarısı; değilse null.
+ */
+export function roadWarning(temperature: number, snow: boolean): string | null {
+  if (temperature > 0) return null;
+  const risk = snow ? 'Kar ve buzlanma riski' : 'Buzlanma riski';
+  return `${risk}: araç kullanırken yavaş git, takip mesafesini artır.`;
+}
 
-  let extra = '';
-  if (code >= 95) extra = ' Fırtına var; açık alanda dikkatli ol.';
-  else if (isSnow(code)) extra = ' Kar yağıyor; yollar kaygan, dikkatli sür.';
-  else if (isRain(code)) extra = ' Yağmur var; yağmurluğunu unutma.';
-  else if (code === 45 || code === 48) extra = ' Sis var; görüş mesafesi düşük.';
-  return wear + extra;
+/** Anlık hava için yol uyarısı (ana ekran kartı). */
+export function weatherTip(temperature: number, code: number): string | null {
+  return roadWarning(temperature, isSnow(code));
 }
 
 /** Koordinatı ~1 km hassasiyete yuvarlar. */
@@ -152,18 +147,6 @@ export async function fetchForecast(lat: number, lon: number): Promise<HourlyFor
   return parseForecastResponse(await res.json());
 }
 
-/** En düşük sıcaklığa göre kısa giyim önerisi (bildirimlerde kullanılır). */
-export function clothingAdvice(t: number): string {
-  if (t <= -5) return 'Dondurucu soğuk: termal içlik, parka, eldiven, bere ve boyunluk giy.';
-  if (t <= 0) return 'İçlik, parka, eldiven ve bere giy.';
-  if (t <= 5) return 'İçlik giy; parka, eldiven ve bereni al.';
-  if (t <= 10) return 'İçlik giy, parkanı al.';
-  if (t <= 16) return 'Polarını al; gece için parkanı yanında bulundur.';
-  if (t <= 24) return 'Hava ılıman.';
-  if (t <= 31) return 'Hava sıcak; bol su iç.';
-  return 'Çok sıcak: bol su iç, güneşten korun.';
-}
-
 /** Yağış/fırtına önceliği: büyük olan daha önemli. */
 function severity(code: number): number {
   if (code >= 95) return 5;
@@ -181,8 +164,8 @@ const isNightHour = (ms: number) => {
 export interface ShiftWeather {
   /** Kısa satır: "Gece -4° · Karlı" */
   line: string;
-  /** Giyim önerisi ve uyarı */
-  advice: string;
+  /** 0° ve altında buzlanma/kar uyarısı; yoksa null */
+  advice: string | null;
   /** Hesaplanan en düşük sıcaklık */
   min: number;
 }
@@ -204,10 +187,6 @@ export function shiftWeather(f: HourlyForecast | null, start: Date, end: Date): 
   for (const i of idx) if (severity(f.codes[i]) > severity(worst)) worst = f.codes[i];
   const cond = severity(worst) > 0 ? describeWeatherCode(worst).label : '';
   const label = night.length > 0 ? `Gece ${min}°` : `En düşük ${min}°`;
-  let extra = '';
-  if (worst >= 95) extra = ' Fırtına bekleniyor; açık alanda dikkatli ol.';
-  else if (isSnow(worst)) extra = ' Kar bekleniyor; yollar kaygan olabilir.';
-  else if (isRain(worst)) extra = ' Yağmur bekleniyor; yağmurluğunu al.';
-  else if (worst === 45 || worst === 48) extra = ' Sis bekleniyor; görüş düşük olabilir.';
-  return { line: cond ? `${label} · ${cond}` : label, advice: clothingAdvice(min) + extra, min };
+  const snow = idx.some((i) => isSnow(f.codes[i]));
+  return { line: cond ? `${label} · ${cond}` : label, advice: roadWarning(min, snow), min };
 }

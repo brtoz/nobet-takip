@@ -68,7 +68,7 @@ export interface PlannedNotification {
   title: string;
   /** Kapalı bildirimde görünen tek satır (ör. "08:00–08:00 · Gece -4°") */
   summary: string;
-  /** Açılınca görünen satırlar: saatler, hava, giyim önerisi */
+  /** Açılınca görünen satırlar: saatler, hava, buzlanma uyarısı */
   body: string;
   /** Görevin başlangıcı: bildirimde geri sayım gösterilir */
   start?: Date;
@@ -86,7 +86,7 @@ const range = (start: Date, end: Date) =>
 
 const hours = (start: Date, end: Date) => `${formatClock(start)}–${formatClock(end)}`;
 
-/** Görev bildirimi içeriği: kısa özet + saatler, hava ve giyim önerisi satırları. */
+/** Görev bildirimi içeriği: kısa özet + saatler, hava satırı ve gerekirse buzlanma uyarısı. */
 export function shiftContent(
   name: string,
   start: Date,
@@ -95,7 +95,8 @@ export function shiftContent(
 ): Pick<PlannedNotification, 'summary' | 'body' | 'start'> {
   const w = shiftWeather(forecast, start, end);
   const lines = [`${name} ${range(start, end)}`];
-  if (w) lines.push(`Hava: ${w.line}`, w.advice);
+  if (w) lines.push(`Hava: ${w.line}`);
+  if (w?.advice) lines.push(w.advice);
   return {
     summary: w ? `${hours(start, end)} · ${w.line}` : range(start, end),
     body: lines.join('\n'),
@@ -223,7 +224,7 @@ export async function rescheduleAll(data: AppData, extra: PlannedNotification[] 
   const n = data.settings.notifications;
   const perm = await Notifications.getPermissionsAsync();
   const on = n.enabled && perm.granted;
-  // Hava durumu açıksa görev saatlerine göre tahmin ve giyim önerisi eklenir
+  // Hava durumu açıksa görev saatlerine göre tahmin ve gerekirse buzlanma uyarısı eklenir
   const forecast = on && data.settings.weatherEnabled ? await forecastForNotifications().catch(() => null) : null;
   const plan = on ? [...planNotifications(data, new Date(), forecast), ...extra] : extra;
 
@@ -268,7 +269,7 @@ export async function requestExactAlarm(): Promise<boolean> {
 
 /**
  * Örnek bildirimi hemen gösterir: ayarlardaki süre kadar sonra başlayan gerçek bir nöbet/görev
- * varmış gibi, saatler ve (açıksa) hava durumuna göre giyim önerisiyle.
+ * varmış gibi, saatler ve (açıksa) hava durumu ve buzlanma uyarısıyla.
  */
 export async function sendTestNotification(
   data: AppData,

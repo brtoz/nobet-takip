@@ -1,13 +1,13 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   buildWeatherUrl,
-  clothingAdvice,
   describeWeatherCode,
   parseForecastResponse,
   parseWeatherResponse,
   placeName,
   roundCoord,
   shiftWeather,
+  roadWarning,
   weatherTip,
 } from '../weather';
 
@@ -38,10 +38,11 @@ describe('hava durumu', () => {
   });
 
   test('öneri', () => {
-    expect(weatherTip(-2, 0)).toMatch(/Ayaz.*bere.*boyunluk.*eldiven.*içlik/i);
-    expect(weatherTip(8, 63)).toMatch(/içlik.*yağmurluğunu/i);
-    expect(weatherTip(-1, 73)).toMatch(/Kar yağıyor/);
-    expect(weatherTip(35, 0)).toMatch(/sıcak/);
+    expect(weatherTip(-2, 0)).toBe('Buzlanma riski: araç kullanırken yavaş git, takip mesafesini artır.');
+    expect(weatherTip(0, 73)).toMatch(/^Kar ve buzlanma riski/);
+    expect(weatherTip(1, 73)).toBeNull();
+    expect(weatherTip(8, 63)).toBeNull();
+    expect(weatherTip(35, 0)).toBeNull();
   });
 });
 
@@ -64,10 +65,10 @@ describe('ilçe adı ve tahmin', () => {
     expect(() => parseForecastResponse({})).toThrow();
   });
 
-  test('0° altında içlik, parka, eldiven ve bere önerilir', () => {
-    expect(clothingAdvice(-1)).toBe('İçlik, parka, eldiven ve bere giy.');
-    expect(clothingAdvice(-8)).toContain('boyunluk');
-    expect(clothingAdvice(8)).toBe('İçlik giy, parkanı al.');
+  test('yol uyarısı yalnızca 0° ve altında verilir', () => {
+    expect(roadWarning(-1, false)).toMatch(/^Buzlanma riski/);
+    expect(roadWarning(-8, true)).toMatch(/^Kar ve buzlanma riski/);
+    expect(roadWarning(0.5, true)).toBeNull();
   });
 
   test('gündüz görevinde en düşük sıcaklık, kapsam dışında null', () => {
@@ -79,7 +80,7 @@ describe('ilçe adı ve tahmin', () => {
     };
     const w = shiftWeather(f, new Date(2026, 11, 14, 13, 0), new Date(2026, 11, 14, 15, 0))!;
     expect(w.line).toBe('En düşük 9° · Yağmurlu');
-    expect(w.advice).toBe('İçlik giy, parkanı al. Yağmur bekleniyor; yağmurluğunu al.');
+    expect(w.advice).toBeNull();
     expect(shiftWeather(f, new Date(2026, 11, 20, 8, 0), new Date(2026, 11, 20, 9, 0))).toBeNull();
     expect(shiftWeather(null, new Date(), new Date())).toBeNull();
   });

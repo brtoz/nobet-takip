@@ -29,6 +29,7 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
   const { todayKey, current, next } = useLiveStatus(now);
   const { data } = useAppStore();
   const weather = useWeather(data.settings.weatherEnabled);
+  const roadTip = weather ? weatherTip(weather.temperature, weather.code) : null;
   const wInfo = weather ? describeWeatherCode(weather.code, weather.isDay) : null;
   const palette = current ? shiftColors[current.type] : null;
   const gradient: [string, string] = palette ? palette.gradient : c.idleGradient;
@@ -88,10 +89,10 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
           </View>
         )}
 
-        {weather && (
+        {roadTip && (
           <View style={styles.tip}>
-            <Ionicons name="shirt-outline" size={14} color="rgba(255,255,255,0.85)" />
-            <Text style={[font.small, styles.dim, { flex: 1 }]}>{weatherTip(weather.temperature, weather.code)}</Text>
+            <Ionicons name="car-outline" size={14} color="rgba(255,255,255,0.85)" />
+            <Text style={[font.small, styles.dim, { flex: 1 }]}>{roadTip}</Text>
           </View>
         )}
 
