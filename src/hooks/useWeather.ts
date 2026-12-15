@@ -24,10 +24,15 @@ async function load(): Promise<WeatherNow | null> {
   if (Platform.OS === 'web') return null;
   const perm = await Location.getForegroundPermissionsAsync();
   if (!perm.granted) return null;
-  // Düşük hassasiyet yeterli; önce son bilinen konum (pil dostu)
-  const pos =
-    (await Location.getLastKnownPositionAsync({ maxAge: 3 * 60 * 60 * 1000 })) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
+  // Düşük hassasiyet yeterli; önce son bilinen konum (pil dostu, hiçbir pencere açmaz)
+  let pos = await Location.getLastKnownPositionAsync({ maxAge: 3 * 60 * 60 * 1000 });
+  if (!pos) {
+    // Konum (GPS) kapalıyken getCurrentPositionAsync Android'de "Konumu aç" penceresini açar;
+    // "Hayır, teşekkürler" denince uygulama yeniden öne gelir ve pencere tekrar açılırdı.
+    // Konum kapalıysa sessizce atlanır; açıldığında bir sonraki yenilemede hava gelir.
+    if (!(await Location.hasServicesEnabledAsync())) return null;
+    pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
+  }
   const { latitude, longitude } = pos.coords;
   const w = await fetchWeather(latitude, longitude);
   let place = '';
