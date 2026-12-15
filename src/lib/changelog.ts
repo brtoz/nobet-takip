@@ -10,6 +10,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.9',
+    date: 'Aralık 2026',
+    notes: [
+      'Dar ekranlarda yazı taşmaları düzeltildi: Görev Detayı ve Döngü düzenleme ekranında “İSTİRAHAT” artık bölünmeden sığar',
+      'Uzun başlık ve görev adları sığmadığında yazı boyutu otomatik küçülür',
+    ],
+  },
+  {
     version: '1.0.8',
     date: 'Aralık 2026',
     notes: [
@@ -23,7 +31,7 @@ export const CHANGELOG: Release[] = [
     notes: [
       'İlk herkese açık sürüm: GitHub üzerinden indirilebilir',
       'Uygulama artık kalıcı bir imza anahtarıyla imzalanır. Önceki bir sürüm kuruluysa bu sürüm onun üzerine kurulmaz; önce eskisini kaldırın',
-      'Eski (32-bit) Android telefon desteği',
+      'Eski (32 bit) Android telefon desteği',
     ],
   },
   {
