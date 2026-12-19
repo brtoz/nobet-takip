@@ -18,6 +18,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.text.format.DateFormat
 import java.util.Date
@@ -45,6 +46,10 @@ data class Reminder(
   val style: String,
   /** Büyük simgede görünen kısa etiket (ör. "N", "YKN") */
   val badge: String,
+  /** "Ertele" düğmesinin süresi (dakika) */
+  val snooze: Int = 10,
+  /** Bildirime dokununca açılacak uygulama bağlantısı (ör. nobettakip://gun/2026-12-14); boşsa ana ekran */
+  val link: String = "",
 )
 
 object ReminderStore {
@@ -84,6 +89,8 @@ object ReminderStore {
       color = color,
       style = o.optString("style", "standart"),
       badge = o.optString("badge", ""),
+      snooze = o.optInt("snooze", 10).coerceIn(1, 120),
+      link = o.optString("link", ""),
     )
   }
 
@@ -98,6 +105,8 @@ object ReminderStore {
     .put("color", String.format("#%06X", 0xFFFFFF and r.color))
     .put("style", r.style)
     .put("badge", r.badge)
+    .put("snooze", r.snooze)
+    .put("link", r.link)
     .toString()
 
   fun alarmCount(context: Context) = prefs(context).getInt(KEY_COUNT, 0)
@@ -110,7 +119,6 @@ object ReminderScheduler {
   const val ACTION_SNOOZE = "expo.modules.canligorev.ERTELE"
   const val ACTION_FIRE_ITEM = "expo.modules.canligorev.ERTELENEN"
   const val EXTRA_ITEM = "item"
-  const val SNOOZE_MINUTES = 10
   private const val SNOOZE_REQUEST = 30000
   const val EXTRA_ID = "id"
   private const val BASE_REQUEST = 20000
@@ -130,10 +138,10 @@ object ReminderScheduler {
     return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
   }
 
-  /** Bildirimi 10 dakika sonra yeniden gösterir. */
+  /** Bildirimi ayarlanan erteleme süresi kadar sonra yeniden gösterir. */
   fun snooze(context: Context, r: Reminder, notifId: Int) {
     val am = context.getSystemService(AlarmManager::class.java)
-    val at = System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L
+    val at = System.currentTimeMillis() + r.snooze * 60_000L
     val item = r.copy(at = at)
     val op = PendingIntent.getBroadcast(
       context, SNOOZE_REQUEST + (notifId and 0xFFF),
@@ -253,6 +261,18 @@ object ReminderNotifier {
     )
   }
 
+  /** Bildirime dokununca ilgili günü açar; bağlantı yoksa ya da açılamıyorsa ana ekran. */
+  private fun tapIntent(context: Context, r: Reminder, notifId: Int): PendingIntent? {
+    if (r.link.isEmpty()) return contentIntent(context)
+    val view = Intent(Intent.ACTION_VIEW, Uri.parse(r.link))
+      .setPackage(context.packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    if (view.resolveActivity(context.packageManager) == null) return contentIntent(context)
+    return PendingIntent.getActivity(
+      context, notifId + 2, view, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+  }
+
   private fun smallIcon(context: Context): Int {
     val id = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
     return if (id != 0) id else context.applicationInfo.icon
@@ -323,7 +343,7 @@ object ReminderNotifier {
     } else {
       b.setWhen(r.at)
     }
-    contentIntent(context)?.let { b.setContentIntent(it) }
+    tapIntent(context, r, notifId)?.let { b.setContentIntent(it) }
 
     if (r.kind != "istirahat") {
       val snooze = PendingIntent.getBroadcast(
@@ -334,21 +354,18 @@ object ReminderNotifier {
           .putExtra(ReminderScheduler.EXTRA_ITEM, ReminderStore.toJson(r)),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
-      b.addAction(Notification.Action.Builder(null, "${ReminderScheduler.SNOOZE_MINUTES} dk ertele", snooze).build())
+      b.addAction(Notification.Action.Builder(null, "${r.snooze} dk ertele", snooze).build())
     }
 
-    if (r.style == "alarm") {
-      // Susturana kadar çalar; "Sustur" düğmesi
-      val dismiss = PendingIntent.getBroadcast(
-        context, notifId,
-        Intent(context, ReminderReceiver::class.java)
-          .setAction(ReminderScheduler.ACTION_DISMISS)
-          .putExtra("notifId", notifId),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-      )
-      b.addAction(Notification.Action.Builder(null, "Sustur", dismiss).build())
-      b.setOngoing(false)
-    }
+    // Her bildirimde kapatma düğmesi; alarm tarzında susturana kadar çaldığı için "Sustur"
+    val dismiss = PendingIntent.getBroadcast(
+      context, notifId,
+      Intent(context, ReminderReceiver::class.java)
+        .setAction(ReminderScheduler.ACTION_DISMISS)
+        .putExtra("notifId", notifId),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+    b.addAction(Notification.Action.Builder(null, if (r.style == "alarm") "Sustur" else "Kapat", dismiss).build())
 
     val n = b.build()
     if (r.style == "alarm") n.flags = n.flags or Notification.FLAG_INSISTENT

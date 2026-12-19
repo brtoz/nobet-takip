@@ -95,6 +95,8 @@ describe('hava durumuna göre bildirim', () => {
       'Kar ve buzlanma riski: araç kullanırken yavaş git, takip mesafesini artır.',
     ]);
     expect(nobet.start).toEqual(new Date(2026, 11, 14, 8, 0));
+    // Bildirime dokununca bu günün detayı açılır
+    expect(nobet.date).toBe('2026-12-14');
   });
 
   test('tahmin yoksa yalnızca saatler yazılır', () => {

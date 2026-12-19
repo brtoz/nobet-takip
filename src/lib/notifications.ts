@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Platform } from 'react-native';
-import type { AppData, NotificationStyle } from '@/types';
+import type { AppData, DateKey, NotificationStyle } from '@/types';
 import CanliGorev from '../../modules/canli-gorev/src/CanliGorevModule';
 import { dutyColors, shiftColors } from '@/theme/colors';
 import { formatClock, formatDurationHuman, toDateKey } from './date';
@@ -72,6 +72,8 @@ export interface PlannedNotification {
   body: string;
   /** Görevin başlangıcı: bildirimde geri sayım gösterilir */
   start?: Date;
+  /** Bildirime dokununca açılacak gün (Görev Detayı); yoksa ana ekran */
+  date?: DateKey;
   at: Date;
   kind: ReminderKind;
   color: string;
@@ -122,6 +124,7 @@ export function planNotifications(
     if (o.type === 'NOBET' && n.nobetBefore) {
       plan.push({
         id: `nobet-${o.date}`,
+        date: o.date,
         title: n.nobetMinutes > 0 ? `Nöbet ${lead(n.nobetMinutes)}` : 'Nöbet başlıyor',
         ...shiftContent('Nöbet', o.start, o.end, forecast),
         at: new Date(o.start.getTime() - n.nobetMinutes * 60000),
@@ -135,6 +138,7 @@ export function planNotifications(
       const name = title(c.label);
       plan.push({
         id: `mesai-${o.date}`,
+        date: o.date,
         title: n.mesaiMinutes > 0 ? `${name} ${lead(n.mesaiMinutes)}` : `${name} başlıyor`,
         ...shiftContent(name, o.start, o.end, forecast),
         at: new Date(o.start.getTime() - n.mesaiMinutes * 60000),
@@ -147,6 +151,7 @@ export function planNotifications(
     if (o.type === 'ISTIRAHAT' && n.istirahatStart) {
       plan.push({
         id: `istirahat-${o.date}`,
+        date: o.date,
         title: 'İstirahat başladı',
         summary: `${formatClock(o.end)} saatine kadar`,
         body: `İyi dinlenmeler. İstirahat ${formatClock(o.end)} saatine kadar.`,
@@ -165,6 +170,7 @@ export function planNotifications(
       const name = d.kind === 'YKN' ? 'YKN' : c.label;
       plan.push({
         id: `gorev-${d.id}`,
+        date: toDateKey(start),
         title: n.dutyMinutes > 0 ? `${name} ${lead(n.dutyMinutes)}` : `${name} başlıyor`,
         ...shiftContent(c.label, start, fromLocalIso(d.end), forecast),
         at: new Date(start.getTime() - n.dutyMinutes * 60000),
@@ -197,7 +203,10 @@ export function planNotifications(
     .slice(0, MAX_SCHEDULED);
 }
 
-const toNative = (p: PlannedNotification) => ({
+const toNative = (p: PlannedNotification, snooze: number) => ({
+  snooze,
+  // Uygulamanın kendi bağlantısı; bildirime dokununca ilgili günün detayı açılır
+  link: p.date ? `nobettakip://gun/${p.date}` : '',
   id: p.id,
   title: p.title,
   summary: p.summary,
@@ -230,7 +239,7 @@ export async function rescheduleAll(data: AppData, extra: PlannedNotification[] 
 
   if (nativeReminders()) {
     // Android: AlarmManager.setAlarmClock ile doğrudan; Doze/pil tasarrufunda ertelenmez
-    return CanliGorev!.setReminders(JSON.stringify(plan.map(toNative)), n.exactDelivery);
+    return CanliGorev!.setReminders(JSON.stringify(plan.map((p) => toNative(p, n.snoozeMinutes))), n.exactDelivery);
   }
 
   if (!n.enabled || !perm.granted) return 0;
@@ -281,7 +290,7 @@ export async function sendTestNotification(
   if (!ok) throw new Error('Bildirim izni verilmedi. Telefon ayarlarından izin verebilirsiniz.');
   const item = await sampleNotification(data, style, kind, new Date());
   if (nativeReminders()) {
-    CanliGorev!.showReminder(JSON.stringify(toNative(item)));
+    CanliGorev!.showReminder(JSON.stringify(toNative(item, data.settings.notifications.snoozeMinutes)));
     return;
   }
   // Zamanlayıcı yerine hemen gösterilir (kesin olmayan zamanlayıcı dakikalarca gecikebilir)
@@ -320,6 +329,7 @@ export async function sampleNotification(
   const c = shiftColors[type];
   return {
     id: `test-${now.getTime()}`,
+    date: toDateKey(start),
     title: minutes > 0 ? `${name} ${lead(minutes)}` : `${name} başlıyor`,
     ...shiftContent(name, start, end, f),
     at: now,
