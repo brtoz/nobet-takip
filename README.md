@@ -53,11 +53,11 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
-- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım ve “10 dk ertele” düğmesi. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
+- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
 - **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
 - **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
 - **Temalar:** Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
-- **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
+- **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli; istenirse “İnternet erişimini kapat” ile tamamen çevrimdışı kullanım. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
 
 ### Hesaplama kuralları
 
@@ -151,7 +151,7 @@ Uygulamada veri dışa aktarma özelliği yoktur; veriler telefondan dışarı �
 | [Open-Meteo](https://open-meteo.com/) (yurt dışı, ücretsiz hava servisi) | ~1 km'ye yuvarlanmış enlem/boylam ve her internet isteğinde olduğu gibi IP adresiniz | Anlık hava ve saatlik tahmin |
 | Telefonunuzun konum adı servisi (Android'de genellikle Google Play Hizmetleri) | ~1 km'ye yuvarlanmış enlem/boylam | Bulunduğunuz ilçenin adını göstermek |
 
-Konum uygulama tarafından **kaydedilmez ve geliştiriciye gönderilmez**. Yalnızca yaklaşık konum izni istenir; hassas konum ve arka planda konum izinleri uygulamada engellenmiştir. Bu aktarımları istemiyorsanız hava durumunu kapalı tutun; uygulamanın diğer tüm özellikleri internetsiz çalışır.
+Konum uygulama tarafından **kaydedilmez ve geliştiriciye gönderilmez**. Yalnızca yaklaşık konum izni istenir; hassas konum ve arka planda konum izinleri uygulamada engellenmiştir. Bu aktarımları istemiyorsanız hava durumunu kapalı tutun ya da _Ayarlar → İnternet erişimini kapat_ seçeneğini açın: uygulama internete hiç bağlanmaz ve konumu açmanızı istemez. Diğer tüm özellikler internetsiz çalışır.
 
 ### İzinler
 

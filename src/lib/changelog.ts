@@ -10,6 +10,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.10',
+    date: 'Aralık 2026',
+    notes: [
+      'Bildirimlerde “Kapat” düğmesi; erteleme süresi ayarlardan seçilir (5, 10, 15 veya 30 dk)',
+      'Bildirime dokununca ilgili günün görev detayı açılır',
+      '“İnternet erişimini kapat” seçeneği: uygulama internete hiç bağlanmaz ve konumu açmanızı istemez (Ayarlar ve ilk kurulum)',
+      'Hava durumu açıkken konum kapalıysa kartta küçük bir not görünür; pencere açılmaz',
+      'Hatırlatma ayarlarında “Ses ve titreşimi değiştir” kısayolu',
+    ],
+  },
+  {
     version: '1.0.9',
     date: 'Aralık 2026',
     notes: [
