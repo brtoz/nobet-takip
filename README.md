@@ -1,6 +1,6 @@
 # J. Nöbet Takip
 
-Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatırlatmalarla takip eden Android uygulaması. İnternet yalnızca isteğe bağlı hava durumu için kullanılır.
+Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatırlatmalarla takip eden Android uygulaması. İnternet yalnızca isteğe bağlı hava durumu için kullanılır; istenirse tamamen kapatılabilir.
 
 React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications · Expo Location
 
@@ -31,7 +31,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
   </tr>
   <tr>
     <td align="center"><img src="docs/ekran/kurulum.png" width="250" alt="Kurulum"><br><sub>Kurulum: vardiya sistemi</sub></td>
-    <td align="center"><img src="docs/ekran/bildirimler.png" width="250" alt="Bildirim ayarları"><br><sub>Bildirim tarzları</sub></td>
+    <td align="center"><img src="docs/ekran/bildirimler.png" width="250" alt="Bildirim ayarları"><br><sub>Bildirim tarzları ve erteleme süresi</sub></td>
     <td align="center"><img src="docs/ekran/tarih.png" width="250" alt="Tarih seçici"><br><sub>Tarih seçici</sub></td>
   </tr>
   <tr>
@@ -49,15 +49,17 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 
 - **Kolay kurulum:** İlk açılışta vardiya sisteminizi seçin, bugün hangi gününüz olduğunu ve tarihi girin; takvim kendiliğinden dolar. Sisteminizi bilmiyorsanız son günlerinizi işaretleyin, uygulama bulsun.
 - **Hazır sistemler:** Nöbet–İstirahat–Mesai, 24/48, 24/72, 12/36, 2 Gündüz 2 Gece 2 İstirahat ve daha fazlası; ya da kendi döngünüz.
-- **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu.
+- **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu. Konum kapalıysa pencere açılmaz, kartta küçük bir not görünür.
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
-- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
+- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
 - **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
 - **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
+- **Çevrimdışı kullanım:** “İnternet erişimini kapat” seçeneği (Ayarlar ve ilk kurulum) açıkken uygulama internete hiç bağlanmaz ve konumu açmanızı istemez; hava durumu dışındaki her şey aynen çalışır.
+- **Dar ekran uyumu:** Yazılar ekran genişliğine göre ölçeklenir; uzun adlar bölünmek yerine küçülerek sığar.
 - **Temalar:** Lacivert, Gündüz (açık), Gece Mavisi, Zifiri Siyah.
-- **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli; istenirse “İnternet erişimini kapat” ile tamamen çevrimdışı kullanım. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
+- **Gizlilik:** Veriler yalnızca cihazda; hesap, reklam ve kullanım takibi yok; ekran görüntüsü engeli. Ayrıntılar: [Gizlilik ve kişisel veriler](#gizlilik-ve-kişisel-veriler-kvkk).
 
 ### Hesaplama kuralları
 
@@ -93,7 +95,7 @@ src/
 │   ├── weather.ts           # Hava durumu ve tahmin (Open-Meteo, yuvarlanmış konum), buzlanma uyarısı
 │   ├── weatherCache.ts      # Widget ve bildirimler için cihazdaki hava önbelleği
 │   ├── dialog.ts            # Uyarı/onay pencereleri
-│   ├── deviceSettings.ts    # Pil kısıtlaması ve otomatik başlatma ekranları
+│   ├── deviceSettings.ts    # Pil kısıtlaması, otomatik başlatma ve bildirim sesi ayar ekranları
 │   ├── liveSync.ts          # Canlı bildirim eşitleme
 │   ├── validate.ts          # Şema doğrulama ve sürüm geçişi
 │   ├── storage.ts           # AsyncStorage
@@ -131,6 +133,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 - **Geliştiriciye hiçbir veri gönderilmez.** Uygulamanın sunucusu, kullanıcı hesabı, reklam, analitik veya hata raporlama (crash reporting) altyapısı yoktur.
 - Tüm görev bilgileri **yalnızca telefonunuzda** saklanır ve telefon dışına hiçbir şekilde aktarılmaz (`allowBackup: false`).
 - İnternet yalnızca, **varsayılan olarak kapalı** olan ve sizin açtığınız hava durumu özelliği için kullanılır.
+- _Ayarlar → İnternet erişimini kapat_ açıkken uygulama hiçbir ağ isteği yapmaz ve konum istemez.
 
 ### Cihazda saklanan veriler
 
@@ -157,7 +160,7 @@ Konum uygulama tarafından **kaydedilmez ve geliştiriciye gönderilmez**. Yaln�
 
 | İzin | Neden |
 | --- | --- |
-| Yaklaşık konum | Hava durumu (isteğe bağlı, yalnızca uygulama açıkken) |
+| Yaklaşık konum | Hava durumu (isteğe bağlı, yalnızca uygulama açıkken; “İnternet erişimini kapat” açıksa hiç istenmez) |
 | İnternet, ağ durumu | Hava durumu |
 | Bildirim | Görev hatırlatmaları |
 | Tam zamanlı alarm | Hatırlatmaların dakikasında gelmesi |
@@ -217,8 +220,8 @@ npm test
 1. APK dosyasını telefona indirin: [En son sürüm](https://github.com/brtoz/nobet-takip/releases/latest/download/nobet-takip.apk). Önceki bir sürüm (1.0.6 veya öncesi) kuruluysa önce onu kaldırın.
 2. Dosyaya dokunun. “Bilinmeyen kaynaklardan yükleme” izni istenirse, açan uygulama (Chrome, Dosyalar vb.) için **izin verin**.
 3. **Yükle**'ye dokunun ve uygulamayı açın.
-4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; sicil numarası girmeyin.
-5. Kurulumdan sonra açılan **“Bildirimler zamanında gelsin”** ekranında alarm iznini, pil kısıtlamasını ve (Xiaomi, Redmi, POCO, Oppo, Vivo, Huawei'de) otomatik başlatmayı açın. Bu ekrana daha sonra _Ayarlar → Hatırlatma ayarları → Zamanında teslim_ bölümünden de ulaşabilirsiniz.
+4. İlk açılıştaki kurulum sihirbazında vardiya sisteminizi seçin; son adımda **bildirim iznini** verin (Android 13+). Takma ad isteğe bağlıdır; sicil numarası girmeyin. Uygulamanın internete hiç bağlanmasını istemiyorsanız aynı adımda **İnternet erişimini kapat**'ı açın.
+5. Kurulumdan sonra açılan **“Bildirimler zamanında gelsin”** ekranında alarm iznini, pil kısıtlamasını ve (Xiaomi, Redmi, POCO, Oppo, Vivo, Huawei'de) otomatik başlatmayı açın. Bu ekrana daha sonra _Ayarlar → Hatırlatma ayarları → Zamanında teslim ve ses_ bölümünden de ulaşabilirsiniz.
 
 ---
 
