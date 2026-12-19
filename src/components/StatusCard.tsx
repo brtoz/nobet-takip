@@ -8,7 +8,7 @@ import { formatClock, formatCountdown, formatDayLabel, toDateKey } from '@/lib/d
 import { describeWeatherCode, weatherTip } from '@/lib/weather';
 import { useAppStore } from '@/store/AppStore';
 import { useLiveStatus } from '@/hooks/useSchedule';
-import { useWeather } from '@/hooks/useWeather';
+import { useWeatherState } from '@/hooks/useWeather';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { font, radius, shadow, shiftColors, spacing, fs } from '@/theme';
@@ -28,7 +28,7 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
   const now = useNow(1000);
   const { todayKey, current, next } = useLiveStatus(now);
   const { data } = useAppStore();
-  const weather = useWeather(data.settings.weatherEnabled);
+  const { weather, locationOff } = useWeatherState(data.settings.weatherEnabled);
   const roadTip = weather ? weatherTip(weather.temperature, weather.code) : null;
   const wInfo = weather ? describeWeatherCode(weather.code, weather.isDay) : null;
   const palette = current ? shiftColors[current.type] : null;
@@ -43,6 +43,12 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.decor1} />
         <View style={styles.decor2} />
+        {!weather && locationOff && (
+          <View style={styles.inline} accessibilityLabel="Konum kapalı, hava durumu gösterilemiyor">
+            <Ionicons name="location-outline" size={14} color="rgba(255,255,255,0.85)" />
+            <Text style={[font.small, styles.dim]}>Konum kapalı; açınca hava durumu görünür</Text>
+          </View>
+        )}
         {weather && wInfo && (
           <View style={styles.weatherRow} accessibilityLabel={`Hava ${wInfo.label}, ${weather.temperature} derece`}>
             <View style={styles.inline}>

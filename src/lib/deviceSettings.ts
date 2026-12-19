@@ -53,6 +53,21 @@ export async function openAutostart(): Promise<'autostart' | 'app'> {
   return 'app';
 }
 
+/** Android'in bu uygulamaya ait bildirim ayarları: tür başına ses ve titreşim buradan değiştirilir. */
+export async function openNotificationSettings(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const pkg = Application.applicationId ?? 'com.nobettakip.app';
+  try {
+    await IntentLauncher.startActivityAsync('android.settings.APP_NOTIFICATION_SETTINGS', {
+      extra: { 'android.provider.extra.APP_PACKAGE': pkg },
+    });
+  } catch {
+    await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.APPLICATION_DETAILS_SETTINGS, {
+      data: `package:${pkg}`,
+    });
+  }
+}
+
 /** Uygulama pil optimizasyonundan muaf mı; bilinmiyorsa null. */
 export function batteryUnrestricted(): boolean | null {
   if (Platform.OS !== 'android' || !CanliGorev) return null;

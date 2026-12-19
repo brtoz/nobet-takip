@@ -22,7 +22,9 @@ import { useAppStore } from '@/store/AppStore';
 import { useNow } from '@/hooks/useNow';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
 import { dutyColors } from '@/theme/colors';
+import { SNOOZE_OPTIONS } from '@/types';
 import type { NotificationSettings, NotificationStyle } from '@/types';
+import { openNotificationSettings } from '@/lib/deviceSettings';
 import { font, spacing } from '@/theme';
 
 const STYLE_OPTIONS: { value: NotificationStyle; label: string }[] = [
@@ -41,6 +43,8 @@ const LEAD_OPTIONS = [0, 15, 30, 60, 120, 180, 720].map((m) => ({
   value: m,
   label: m === 0 ? 'Başlarken' : m < 60 ? `${m} dk önce` : `${m / 60} saat önce`,
 }));
+
+const SNOOZE_CHIPS = SNOOZE_OPTIONS.map((m) => ({ value: m, label: `${m} dk` }));
 
 export default function NotificationsScreen() {
   const { data, updateSettings, upsertReminder, deleteReminder } = useAppStore();
@@ -147,18 +151,25 @@ export default function NotificationsScreen() {
         <Text style={[font.small, { color: c.textFaint }]}>
           Her tür kendi renginde ve farklı titreşimle gelir: nöbet uzun, mesai kısa, istirahat tek, görev üçlü.
         </Text>
+        <Text style={[font.small, { color: c.textMuted }]}>Erteleme süresi</Text>
+        <ChipSelect<number>
+          value={n.snoozeMinutes}
+          onChange={(v) => set({ snoozeMinutes: v })}
+          options={SNOOZE_CHIPS}
+          accent={c.accent}
+        />
+        <Text style={[font.small, { color: c.textFaint }]}>
+          Bildirimdeki “{n.snoozeMinutes} dk ertele” düğmesi hatırlatmayı bu kadar sonra yeniden gösterir; “Kapat”
+          bildirimi kaldırır. Bildirime dokununca o günün görev detayı açılır.
+        </Text>
+        <Text style={[font.small, { color: c.textMuted }]}>Örnek bildirim gönder</Text>
         <View style={styles.testRow}>
           <View style={{ flex: 1 }}>
-            <Button
-              title="Örnek: Mesai"
-              icon="briefcase-outline"
-              variant="secondary"
-              onPress={() => test(n.style, 'mesai')}
-            />
+            <Button title="Mesai" icon="briefcase-outline" variant="secondary" onPress={() => test(n.style, 'mesai')} />
           </View>
           <View style={{ flex: 1 }}>
             <Button
-              title="Örnek: Nöbet"
+              title="Nöbet"
               icon="shield-half-outline"
               variant="secondary"
               onPress={() => test(n.nobetStyle, 'nobet')}
@@ -248,13 +259,20 @@ export default function NotificationsScreen() {
       </SettingGroup>
 
       {isAndroid && (
-        <SettingGroup title="Zamanında teslim">
+        <SettingGroup title="Zamanında teslim ve ses">
           <NavRow
             icon="time"
             iconColor="#22C55E"
             title="Bildirimler zamanında gelsin"
             subtitle="Alarm izni, pil kısıtlaması, otomatik başlatma ve zaman testi"
             onPress={() => router.push('/teslim')}
+          />
+          <NavRow
+            icon="musical-notes"
+            iconColor="#A855F7"
+            title="Ses ve titreşimi değiştir"
+            subtitle="Android bildirim ayarlarını açar; her tür için ayrı ses seçebilirsiniz. Türler ilk bildirimden sonra listelenir"
+            onPress={() => void openNotificationSettings().catch(() => undefined)}
             last
           />
         </SettingGroup>

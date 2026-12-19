@@ -29,7 +29,14 @@ export function Button({ title, onPress, icon, variant = 'primary', gradient, lo
       ) : (
         <>
           {icon && <Ionicons name={icon} size={18} color={fg} />}
-          <Text style={[font.body, { color: fg, fontWeight: '700' }]}>{title}</Text>
+          <Text
+            style={[font.body, styles.title, { color: fg }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          >
+            {title}
+          </Text>
         </>
       )}
     </View>
@@ -63,5 +70,6 @@ export function Button({ title, onPress, icon, variant = 'primary', gradient, lo
 const styles = StyleSheet.create({
   base: { borderRadius: radius.md, overflow: 'hidden' },
   fill: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 18, borderRadius: radius.md },
+  title: { fontWeight: '700', flexShrink: 1 },
   inner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });
