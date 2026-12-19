@@ -59,6 +59,7 @@ export default function SetupScreen() {
   const [customPending, setCustomPending] = useState(false);
   const [name, setName] = useState(data.settings.userName);
   const [weather, setWeather] = useState(data.settings.weatherEnabled);
+  const [offline, setOffline] = useState(data.settings.offlineMode);
 
   // Özel döngü ekranından kaydedilip dönüldüyse son adıma geç
   useFocusEffect(
@@ -101,8 +102,9 @@ export default function SetupScreen() {
         systemId: system.id,
       });
     }
-    updateSettings({ onboardingDone: true, userName: name.trim(), weatherEnabled: weather });
-    if (weather) refreshWeatherNow();
+    const weatherOn = weather && !offline;
+    updateSettings({ onboardingDone: true, userName: name.trim(), weatherEnabled: weatherOn, offlineMode: offline });
+    if (weatherOn) refreshWeatherNow();
     router.replace('/');
   };
 
@@ -275,9 +277,25 @@ export default function SetupScreen() {
                 icon="partly-sunny-outline"
                 iconColor="#F59E0B"
                 title="Hava durumu"
-                subtitle="Konumunuza göre durum kartında gösterilir; konum kaydedilmez"
-                value={weather}
+                subtitle={
+                  offline
+                    ? 'İnternet erişimi kapalıyken kullanılamaz'
+                    : 'Konumunuza göre durum kartında gösterilir; konum kaydedilmez'
+                }
+                value={weather && !offline}
                 onValueChange={(v) => void toggleWeather(v)}
+                disabled={offline}
+              />
+              <SwitchRow
+                icon="cloud-offline-outline"
+                iconColor="#64748B"
+                title="İnternet erişimini kapat"
+                subtitle="Uygulama internete hiç bağlanmaz ve konumu açmanızı istemez"
+                value={offline}
+                onValueChange={(v) => {
+                  setOffline(v);
+                  if (v) setWeather(false);
+                }}
                 last={!notificationsSupported}
               />
               {notificationsSupported && (

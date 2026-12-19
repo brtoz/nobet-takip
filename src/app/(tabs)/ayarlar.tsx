@@ -23,6 +23,11 @@ export default function SettingsScreen() {
   const sc = useShiftColors();
   const s = data.settings;
 
+  const toggleOffline = (v: boolean) => {
+    if (v) clearWeatherCache().catch(() => undefined);
+    updateSettings(v ? { offlineMode: true, weatherEnabled: false } : { offlineMode: false });
+  };
+
   const toggleWeather = async (v: boolean) => {
     if (!v) {
       clearWeatherCache().catch(() => undefined);
@@ -111,14 +116,27 @@ export default function SettingsScreen() {
         />
       </SettingGroup>
 
-      <SettingGroup title="Hava Durumu">
+      <SettingGroup title="Hava Durumu ve İnternet">
         <SwitchRow
           icon="partly-sunny-outline"
           iconColor="#F59E0B"
           title="Durum kartında hava durumu"
-          subtitle="Konumunuza göre; konum cihazda saklanmaz, yaklaşık konum kullanılır"
-          value={s.weatherEnabled}
+          subtitle={
+            s.offlineMode
+              ? 'İnternet erişimi kapalıyken kullanılamaz'
+              : 'Konumunuza göre; konum cihazda saklanmaz, yaklaşık konum kullanılır'
+          }
+          value={s.weatherEnabled && !s.offlineMode}
           onValueChange={(v) => void toggleWeather(v)}
+          disabled={s.offlineMode}
+        />
+        <SwitchRow
+          icon="cloud-offline-outline"
+          iconColor="#64748B"
+          title="İnternet erişimini kapat"
+          subtitle="Uygulama internete hiç bağlanmaz ve konumu açmanızı istemez; hava durumu kapanır"
+          value={s.offlineMode}
+          onValueChange={toggleOffline}
           last
         />
       </SettingGroup>

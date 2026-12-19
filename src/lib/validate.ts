@@ -1,6 +1,7 @@
 import {
   DUTY_KINDS,
   NOTIFICATION_STYLES,
+  SNOOZE_OPTIONS,
   SHIFT_TYPES,
   type AppData,
   type CustomReminder,
@@ -69,13 +70,16 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
       nobetStyle: NOTIFICATION_STYLES.includes(n.nobetStyle as NotificationStyle)
         ? (n.nobetStyle as NotificationStyle)
         : d.nobetStyle,
+      snoozeMinutes: SNOOZE_OPTIONS.includes(n.snoozeMinutes as number) ? (n.snoozeMinutes as number) : d.snoozeMinutes,
     },
     theme: THEMES.includes(s.theme as ThemeName) ? (s.theme as ThemeName) : defaultSettings.theme,
     screenProtection: bool(s.screenProtection, defaultSettings.screenProtection),
     // Eski sürümden gelen ve zaten takvimi dolu kullanıcıya kurulum sihirbazı tekrar gösterilmez
     onboardingDone: bool(s.onboardingDone, hasSchedule),
     deliverySetupDone: bool(s.deliverySetupDone, false),
-    weatherEnabled: bool(s.weatherEnabled, defaultSettings.weatherEnabled),
+    // İnternet erişimi kapalıyken hava durumu açık olamaz
+    weatherEnabled: bool(s.weatherEnabled, defaultSettings.weatherEnabled) && !bool(s.offlineMode, false),
+    offlineMode: bool(s.offlineMode, defaultSettings.offlineMode),
     weekend: {
       noMesai: bool(w.noMesai, dw.noMesai),
       nobetShift: bool(w.nobetShift, dw.nobetShift),

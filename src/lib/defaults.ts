@@ -25,6 +25,7 @@ export const defaultSettings: Settings = {
     liveNotification: true,
     style: 'standart',
     nobetStyle: 'standart',
+    snoozeMinutes: 10,
   },
   theme: 'jandarma',
   screenProtection: true,
@@ -32,6 +33,7 @@ export const defaultSettings: Settings = {
   deliverySetupDone: false,
   weekend: { noMesai: true, nobetShift: true, nobetStart: '09:00' },
   weatherEnabled: false,
+  offlineMode: false,
 };
 
 export function createDefaultData(): AppData {

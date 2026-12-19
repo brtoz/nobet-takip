@@ -81,4 +81,20 @@ describe('veri doğrulama', () => {
     expect(() => normalizeAppData({})).toThrow(DataValidationError);
     expect(() => normalizeAppData({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow(/daha yeni/);
   });
+
+  test('internet erişimi kapalıyken hava durumu açık kalamaz', () => {
+    const d = normalizeAppData({ schemaVersion: 1, settings: { weatherEnabled: true, offlineMode: true } });
+    expect(d.settings.offlineMode).toBe(true);
+    expect(d.settings.weatherEnabled).toBe(false);
+    expect(normalizeAppData({ schemaVersion: 1, settings: { weatherEnabled: true } }).settings.weatherEnabled).toBe(
+      true,
+    );
+  });
+
+  test('erteleme süresi yalnızca izin verilen değerleri alır', () => {
+    const ok = normalizeAppData({ schemaVersion: 1, settings: { notifications: { snoozeMinutes: 15 } } });
+    expect(ok.settings.notifications.snoozeMinutes).toBe(15);
+    const bad = normalizeAppData({ schemaVersion: 1, settings: { notifications: { snoozeMinutes: 7 } } });
+    expect(bad.settings.notifications.snoozeMinutes).toBe(10);
+  });
 });

@@ -91,7 +91,11 @@ export interface NotificationSettings {
   style: NotificationStyle;
   /** Nöbet hatırlatmasının tarzı (ör. yalnızca nöbet alarm gibi çalsın) */
   nobetStyle: NotificationStyle;
+  /** Bildirimdeki "ertele" düğmesinin süresi (dakika) */
+  snoozeMinutes: number;
 }
+
+export const SNOOZE_OPTIONS: readonly number[] = [5, 10, 15, 30] as const;
 
 export type NotificationStyle = 'standart' | 'alarm' | 'sessiz';
 export const NOTIFICATION_STYLES: readonly NotificationStyle[] = ['standart', 'alarm', 'sessiz'] as const;
@@ -112,6 +116,8 @@ export interface Settings {
   deliverySetupDone: boolean;
   /** Durum kartında konuma göre hava durumu gösterilsin mi (konum kaydedilmez) */
   weatherEnabled: boolean;
+  /** İnternet erişimi kapalı: uygulama hiçbir ağ isteği yapmaz, konum istemez; hava durumu kapalı kalır */
+  offlineMode: boolean;
   /** Hafta sonu kuralları (yalnızca tekrarlayan düzenden gelen günlere uygulanır) */
   weekend: WeekendRules;
 }
