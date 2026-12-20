@@ -10,6 +10,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.12',
+    date: 'Aralık 2026',
+    notes: ['Canlı bildirimdeki “kalan süre” yazısı kısaltıldı; artık kesilmeden sığıyor'],
+  },
+  {
     version: '1.0.11',
     date: 'Aralık 2026',
     notes: [

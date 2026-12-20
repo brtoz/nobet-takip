@@ -52,7 +52,7 @@ object LiveShiftNotifier {
     val b = Notification.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
       .setContentTitle(s.title)
-      .setContentText("Bitişe kalan süre · %$pct tamamlandı")
+      .setContentText("Kalan süre · %$pct")
       .setColor(s.color)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
