@@ -124,6 +124,7 @@ Tüm veri tek bir sürümlü JSON belgesidir (`AppData`, `schemaVersion: 1`). He
 - Saniyelik sayaç yalnızca ilgili kartı yeniden çizer; ekran odakta değilken veya uygulama arka plandayken durur.
 - Takvim ve istatistikler `useMemo` ile önbelleğe alınır, gün değişince yeniden hesaplanır.
 - Bildirimler veri değiştiğinde toplu (debounce) olarak, önümüzdeki 21 gün için en fazla 60 adet planlanır.
+- Açılışta logo ya da giriş animasyonu yoktur; uygulama temanın koyu zemininden doğrudan açılır.
 
 ## Gizlilik ve kişisel veriler (KVKK)
 
