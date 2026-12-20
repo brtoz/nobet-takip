@@ -10,6 +10,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.13',
+    date: 'Aralık 2026',
+    notes: ['Açılıştaki logo kaldırıldı; uygulama düz koyu zeminden doğrudan açılır'],
+  },
+  {
     version: '1.0.12',
     date: 'Aralık 2026',
     notes: [
