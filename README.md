@@ -49,6 +49,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 
 - **Kolay kurulum:** İlk açılışta vardiya sisteminizi seçin, bugün hangi gününüz olduğunu ve tarihi girin; takvim kendiliğinden dolar. Sisteminizi bilmiyorsanız son günlerinizi işaretleyin, uygulama bulsun.
 - **Hazır sistemler:** Nöbet–İstirahat–Mesai, 24/48, 24/72, 12/36, 2 Gündüz 2 Gece 2 İstirahat ve daha fazlası; ya da kendi döngünüz.
+- **Sade görev türleri:** Görev eklerken, hızlı atamada, sayaçlarda ve vardiya saatlerinde yalnızca Nöbet, Mesai ve İstirahat görünür. Gündüz ve Gece yalnızca 12 saatlik bir sistem (ör. 12/36, 2 Gündüz 2 Gece) kullananlara gösterilir.
 - **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu. Konum kapalıysa pencere açılmaz, kartta küçük bir not görünür.
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
