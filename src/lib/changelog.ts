@@ -10,6 +10,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.11',
+    date: 'Aralık 2026',
+    notes: [
+      'Görev ekleme/düzenleme, hızlı atama, döngü, sayaçlar ve vardiya saatleri ekranlarında yalnızca Nöbet, Mesai ve İstirahat görünür',
+      'Gündüz ve Gece yalnızca 12 saatlik vardiya sistemlerinden birini (ör. 12/36, 2 Gündüz 2 Gece) kullananlara gösterilir',
+    ],
+  },
+  {
     version: '1.0.10',
     date: 'Aralık 2026',
     notes: [
