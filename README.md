@@ -2,7 +2,7 @@
 
 Nöbet, mesai, vardiya ve istirahat günlerinizi planlayan; geri sayım ve hatırlatmalarla takip eden Android uygulaması. İnternet yalnızca isteğe bağlı hava durumu için kullanılır; istenirse tamamen kapatılabilir.
 
-React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications · Expo Location
+React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncStorage · Expo Notifications · Expo Location · Expo Splash Screen
 
 > [!IMPORTANT]
 > **Resmî bir uygulama değildir.** J. Nöbet Takip, kişisel görev planlaması için bağımsız olarak geliştirilmiş, kâr amacı gütmeyen bir uygulamadır. Jandarma Genel Komutanlığı, İçişleri Bakanlığı veya herhangi bir kamu kurum ve kuruluşu tarafından geliştirilmemiş, onaylanmamış ya da desteklenmemiştir; bu kurumlarla hiçbir bağlantısı yoktur. Uygulamada kurumlara ait resmî logo, amblem veya işaret kullanılmamıştır.
@@ -54,7 +54,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
-- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Android 16+ cihazlarda devam eden görev üst çubukta canlı görünür.
+- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Görev sürerken bildirim alanında kalan süreyi ve ilerleme çubuğunu gösteren canlı bildirim durur; Android 16+ cihazlarda ayrıca üst çubukta görünür.
 - **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
 - **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
 - **Çevrimdışı kullanım:** “İnternet erişimini kapat” seçeneği (Ayarlar ve ilk kurulum) açıkken uygulama internete hiç bağlanmaz ve konumu açmanızı istemez; hava durumu dışındaki her şey aynen çalışır.
