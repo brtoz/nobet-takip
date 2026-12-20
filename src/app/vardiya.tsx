@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { TimeField } from '@/components/TimeField';
 import { TypeSelector } from '@/components/TypeSelector';
 import { formatDurationHuman, formatShortDate, isValidDateKey, toDateKey } from '@/lib/date';
-import { buildRepeatDates, occurrenceFor, shiftDurationMinutes, type RepeatMode } from '@/lib/schedule';
+import { buildRepeatDates, occurrenceFor, shiftDurationMinutes, shiftTypesFor, type RepeatMode } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
@@ -39,6 +39,9 @@ export default function ShiftEditorScreen() {
   const [count, setCount] = useState(7);
 
   const p = sc[type];
+  // Düzenlenen günün ilk türü (ör. düzenden gelen Gündüz) listeden düşmesin
+  const initialType = existing?.type;
+  const types = useMemo(() => shiftTypesFor(data, initialType), [data, initialType]);
   const minutes = shiftDurationMinutes(start, end);
   const overnight = end <= start;
 
@@ -91,7 +94,7 @@ export default function ShiftEditorScreen() {
 
       <Animated.View entering={FadeInDown.delay(50)} style={{ gap: spacing.sm }}>
         <Text style={[font.caption, { color: c.textFaint }]}>GÖREV TÜRÜ</Text>
-        <TypeSelector value={type} onChange={changeType} />
+        <TypeSelector value={type} onChange={changeType} types={types} />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(100)}>

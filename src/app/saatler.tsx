@@ -8,10 +8,10 @@ import { SettingGroup, SwitchRow } from '@/components/SettingRow';
 import { ShiftIcon } from '@/components/ShiftIcon';
 import { TimeField } from '@/components/TimeField';
 import { formatDurationHuman } from '@/lib/date';
-import { shiftDurationMinutes } from '@/lib/schedule';
+import { shiftDurationMinutes, shiftTypesFor } from '@/lib/schedule';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { SHIFT_TYPES, type ShiftType, type TimeString, type WeekendRules } from '@/types';
+import { type ShiftType, type TimeString, type WeekendRules } from '@/types';
 import { font, spacing } from '@/theme';
 
 export default function ShiftTimesScreen() {
@@ -64,7 +64,7 @@ export default function ShiftTimesScreen() {
         Hafta sonu kuralları yalnızca vardiya düzeninden gelen günlere uygulanır; elle girdiğiniz görevler değişmez.
       </Text>
 
-      {SHIFT_TYPES.map((t, i) => {
+      {shiftTypesFor(data).map((t, i) => {
         const p = sc[t];
         const mins = shiftDurationMinutes(times[t].start, times[t].end);
         return (

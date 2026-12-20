@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import type { AppData } from '@/types';
 import { createDefaultData } from '../defaults';
 import {
+  shiftTypesFor,
   buildOccurrence,
   buildRepeatDates,
   currentOccurrence,
@@ -189,5 +190,21 @@ describe('hafta sonu kuralları', () => {
       },
     });
     expect(occurrenceFor(manual, '2026-12-12')?.type).toBe('MESAI');
+  });
+});
+
+describe('seçim ekranındaki görev türleri', () => {
+  test('Gündüz ve Gece yalnızca düzende kullanılıyorsa görünür', () => {
+    const base = {
+      pattern: { enabled: true, startDate: '2026-12-01', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] },
+    } as Pick<AppData, 'pattern'>;
+    expect(shiftTypesFor(base)).toEqual(['NOBET', 'MESAI', 'ISTIRAHAT']);
+    expect(shiftTypesFor({ pattern: null })).toEqual(['NOBET', 'MESAI', 'ISTIRAHAT']);
+    const twelve = {
+      pattern: { enabled: true, startDate: '2026-12-01', sequence: ['GUNDUZ', 'GECE', 'ISTIRAHAT'] },
+    } as Pick<AppData, 'pattern'>;
+    expect(shiftTypesFor(twelve)).toEqual(['NOBET', 'GUNDUZ', 'GECE', 'MESAI', 'ISTIRAHAT']);
+    // Düzenlenen gün Gündüz ise listede kalır
+    expect(shiftTypesFor(base, 'GUNDUZ')).toEqual(['NOBET', 'GUNDUZ', 'MESAI', 'ISTIRAHAT']);
   });
 });

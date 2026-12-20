@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import type { DateKey, RotationPattern, ShiftType } from '@/types';
-import { SHIFT_TYPES } from '@/types';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { DateField } from '@/components/DateField';
@@ -14,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SwitchRow, SettingGroup } from '@/components/SettingRow';
 import { ShiftIcon } from '@/components/ShiftIcon';
 import { WEEKDAYS_SHORT_TR, addDays, fromDateKey, toDateKey, weekdayIndex } from '@/lib/date';
-import { patternTypeFor } from '@/lib/schedule';
+import { patternTypeFor, shiftTypesFor } from '@/lib/schedule';
 import {
   CUSTOM_SYSTEM_ID,
   SHIFT_SYSTEMS,
@@ -41,7 +40,6 @@ export default function PatternScreen() {
   const c = useTheme();
   const sc = useShiftColors();
   const { width } = useWindowDimensions();
-  const labelSize = tileFont(width, SHIFT_TYPES.length, 6, Math.max(...SHIFT_TYPES.map((t) => sc[t].label.length)));
   const existing = data.pattern;
   // Kayıtlı başlangıç geçmişe çekilmiş olabilir; kullanıcıya bugüne en yakın döngü başı gösterilir
   const [startDate, setStartDate] = useState<DateKey>(() =>
@@ -50,6 +48,9 @@ export default function PatternScreen() {
       : toDateKey(new Date()),
   );
   const [sequence, setSequence] = useState<ShiftType[]>(existing?.sequence ?? ['NOBET', 'ISTIRAHAT', 'ISTIRAHAT']);
+  // Düzenlenen döngüde Gündüz/Gece varsa onlar da gösterilir
+  const types = shiftTypesFor({ pattern: { enabled: true, startDate: '', sequence } });
+  const labelSize = tileFont(width, types.length, 6, Math.max(...types.map((t) => sc[t].label.length)));
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
 
   const todayKey = toDateKey(new Date());
@@ -159,7 +160,7 @@ export default function PatternScreen() {
             Bir günü kaldırmak için üzerine dokunun.
           </Text>
           <View style={styles.addRow}>
-            {SHIFT_TYPES.map((t) => (
+            {types.map((t) => (
               <PressableScale
                 key={t}
                 onPress={() => {

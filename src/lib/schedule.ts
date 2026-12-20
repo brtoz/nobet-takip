@@ -11,6 +11,19 @@ import type {
 import { SHIFT_TYPES } from '@/types';
 import { addDays, atTime, diffDays, fromDateKey, parseTime, toDateKey } from './date';
 
+/** Herkesin kullandığı temel türler; Gündüz/Gece yalnızca 12'li vardiya sistemlerinde görünür. */
+const BASE_TYPES: readonly ShiftType[] = ['NOBET', 'MESAI', 'ISTIRAHAT'];
+
+/**
+ * Seçim ekranlarında gösterilecek görev türleri: Nöbet, Mesai, İstirahat; Gündüz ve Gece yalnızca
+ * vardiya düzeninde kullanılıyorsa (ör. 12/36, 2 Gündüz 2 Gece) ya da düzenlenen gün o türdense.
+ */
+export function shiftTypesFor(data: Pick<AppData, 'pattern'>, current?: ShiftType): ShiftType[] {
+  const used = new Set<ShiftType>(data.pattern?.sequence ?? []);
+  if (current) used.add(current);
+  return SHIFT_TYPES.filter((t) => BASE_TYPES.includes(t) || used.has(t));
+}
+
 /** Bitiş saati başlangıca eşit/küçükse görev ertesi gün biter (ör. 08:00-08:00 = 24 saat). */
 export function shiftDurationMinutes(start: TimeString, end: TimeString): number {
   const s = parseTime(start);

@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { DateKey, ShiftType } from '@/types';
-import { SHIFT_TYPES } from '@/types';
 import { Card } from '@/components/Card';
 import { DayDetailCard } from '@/components/DayDetailCard';
 import { IconButton } from '@/components/IconButton';
@@ -11,7 +10,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { Screen } from '@/components/Screen';
 import { ShiftIcon } from '@/components/ShiftIcon';
 import { addDays, formatDayLabel, formatShortDate, isValidDateKey, toDateKey } from '@/lib/date';
-import { occurrenceFor, patternTypeFor } from '@/lib/schedule';
+import { occurrenceFor, patternTypeFor, shiftTypesFor } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
@@ -25,8 +24,9 @@ export default function DayScreen() {
   const sc = useShiftColors();
   const todayKey = toDateKey(new Date());
   const { width } = useWindowDimensions();
-  const labelSize = tileFont(width, SHIFT_TYPES.length, 6, Math.max(...SHIFT_TYPES.map((t) => sc[t].label.length)));
   const occ = useMemo(() => occurrenceFor(data, date), [data, date]);
+  const types = shiftTypesFor(data, occ?.type);
+  const labelSize = tileFont(width, types.length, 6, Math.max(...types.map((t) => sc[t].label.length)));
   const patternType = patternTypeFor(data.pattern, date);
   const hasOverride = Boolean(data.overrides[date]);
 
@@ -79,7 +79,7 @@ export default function DayScreen() {
           Ayarlardaki varsayılan saatlerle tek dokunuşta görev atayın.
         </Text>
         <View style={styles.quickRow}>
-          {SHIFT_TYPES.map((t) => {
+          {types.map((t) => {
             const p = sc[t];
             const active = occ?.type === t;
             return (

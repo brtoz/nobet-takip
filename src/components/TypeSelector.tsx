@@ -8,16 +8,25 @@ import { font, radius, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
 
-export function TypeSelector({ value, onChange }: { value: ShiftType; onChange: (t: ShiftType) => void }) {
+export function TypeSelector({
+  value,
+  onChange,
+  types = SHIFT_TYPES,
+}: {
+  value: ShiftType;
+  onChange: (t: ShiftType) => void;
+  types?: readonly ShiftType[];
+}) {
   const c = useTheme();
   const sc = useShiftColors();
   const width = useWindowDimensions().width;
-  const narrow = width < 380;
+  // Üç tür yan yana sığar; beş türde dar ekranda küçültülür
+  const narrow = width < 380 && types.length > 3;
   // Çok dar ekranda uzun ad kısaltılır (İSTİRAHAT → İST.)
-  const labelFor = (label: string) => (width < 380 && label.length > 7 ? `${label.slice(0, 3)}.` : label);
+  const labelFor = (label: string) => (narrow && label.length > 7 ? `${label.slice(0, 3)}.` : label);
   return (
     <View style={styles.row} accessibilityRole="radiogroup">
-      {SHIFT_TYPES.map((t) => {
+      {types.map((t) => {
         const p = sc[t];
         const active = t === value;
         return (

@@ -19,11 +19,11 @@ import {
   formatDurationHuman,
   formatShortDate,
 } from '@/lib/date';
-import { nextOccurrence } from '@/lib/schedule';
+import { nextOccurrence, shiftTypesFor } from '@/lib/schedule';
 import { useLiveStatus } from '@/hooks/useSchedule';
 import { useNow } from '@/hooks/useNow';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
-import { SHIFT_TYPES } from '@/types';
+import { useAppStore } from '@/store/AppStore';
 import { font, spacing, fs } from '@/theme';
 
 export default function CountersScreen() {
@@ -31,6 +31,7 @@ export default function CountersScreen() {
   const c = useTheme();
   const sc = useShiftColors();
   const { todayKey, list, current, next } = useLiveStatus(now);
+  const { data } = useAppStore();
   const openDay = (date: string) => router.push({ pathname: '/gun/[date]', params: { date } });
   const upcoming = list.filter((o) => o.start.getTime() > now.getTime()).slice(0, 5);
 
@@ -67,7 +68,7 @@ export default function CountersScreen() {
       <DutySection now={now} />
 
       <SectionHeader title="Vardiya Sayaçları" />
-      {SHIFT_TYPES.map((t, i) => (
+      {shiftTypesFor(data).map((t, i) => (
         <Animated.View key={t} entering={FadeInDown.delay(80 * (i + 1))}>
           {(() => {
             const n = nextOccurrence(list, now, t);
