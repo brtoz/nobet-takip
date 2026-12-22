@@ -1,6 +1,6 @@
 /**
  * Hava durumu: Open-Meteo (anahtar gerektirmez). Gizlilik için koordinatlar ~1 km'ye yuvarlanarak
- * gönderilir ve cihazda saklanmaz.
+ * gönderilir. Yuvarlanmış son konum yalnızca cihazda tutulur, hava kapatılınca silinir (weatherCache).
  */
 
 export interface WeatherNow {
@@ -69,10 +69,27 @@ export function parseWeatherResponse(json: unknown): Pick<WeatherNow, 'temperatu
   return { temperature: Math.round(t), code, isDay: cur?.is_day !== 0 };
 }
 
+const TIMEOUT_MS = 10_000;
+
+/** Süre sınırlı istek: takılan ağda sonsuza dek beklemez; `signal` ile dışarıdan da iptal edilir. */
+async function getJson(url: string, what: string, signal?: AbortSignal): Promise<unknown> {
+  if (signal?.aborted) throw new Error(`${what} iptal edildi.`);
+  const ctl = new AbortController();
+  const cancel = () => ctl.abort();
+  const timer = setTimeout(cancel, TIMEOUT_MS);
+  signal?.addEventListener('abort', cancel);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`${what} alınamadı (HTTP ${res.status}).`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+}
+
 export async function fetchWeather(lat: number, lon: number, signal?: AbortSignal) {
-  const res = await fetch(buildWeatherUrl(lat, lon), { signal });
-  if (!res.ok) throw new Error(`Hava durumu alınamadı (HTTP ${res.status}).`);
-  return parseWeatherResponse(await res.json());
+  return parseWeatherResponse(await getJson(buildWeatherUrl(lat, lon), 'Hava durumu', signal));
 }
 
 /** Ters coğrafi kodlama sonucundan ilçe adını seçer (Android: subregion = ilçe, region = il). */
@@ -141,10 +158,8 @@ export function parseForecastResponse(json: unknown): HourlyForecast {
   return out;
 }
 
-export async function fetchForecast(lat: number, lon: number): Promise<HourlyForecast> {
-  const res = await fetch(buildForecastUrl(lat, lon));
-  if (!res.ok) throw new Error(`Hava tahmini alınamadı (HTTP ${res.status}).`);
-  return parseForecastResponse(await res.json());
+export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal): Promise<HourlyForecast> {
+  return parseForecastResponse(await getJson(buildForecastUrl(lat, lon), 'Hava tahmini', signal));
 }
 
 /** Yağış/fırtına önceliği: büyük olan daha önemli. */

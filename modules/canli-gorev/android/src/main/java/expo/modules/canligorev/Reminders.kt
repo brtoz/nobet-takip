@@ -34,7 +34,7 @@ data class Reminder(
   val title: String,
   /** Kapalı bildirimde görünen tek satır */
   val summary: String,
-  /** Açılınca görünen satırlar (saatler, hava, giyim önerisi) */
+  /** Açılınca görünen satırlar (saatler, hava, buzlanma uyarısı) */
   val body: String,
   val at: Long,
   /** Görevin başlangıcı (ms); gelecekteyse bildirimde geri sayım gösterilir, yoksa 0 */
@@ -55,7 +55,6 @@ data class Reminder(
 object ReminderStore {
   private const val PREFS = "hatirlatma"
   private const val KEY = "items"
-  private const val KEY_COUNT = "alarm_count"
 
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -109,8 +108,52 @@ object ReminderStore {
     .put("link", r.link)
     .toString()
 
-  fun alarmCount(context: Context) = prefs(context).getInt(KEY_COUNT, 0)
-  fun setAlarmCount(context: Context, n: Int) = prefs(context).edit().putInt(KEY_COUNT, n).apply()
+  private const val KEY_ARMED = "armed"
+  private const val KEY_EXACT = "exact"
+  private const val KEY_SNOOZED = "snoozed"
+  private const val KEY_SHOWN = "shown"
+
+  fun setExact(context: Context, exact: Boolean) = prefs(context).edit().putBoolean(KEY_EXACT, exact).apply()
+  fun exact(context: Context) = prefs(context).getBoolean(KEY_EXACT, true)
+
+  /** Kurulu alarmlar: yuva numarası → "kimlik|zaman|kesin" */
+  fun armed(context: Context): Map<Int, String> = try {
+    val o = JSONObject(prefs(context).getString(KEY_ARMED, "{}") ?: "{}")
+    o.keys().asSequence().associate { it.toInt() to o.getString(it) }
+  } catch (e: Exception) {
+    emptyMap()
+  }
+
+  fun setArmed(context: Context, m: Map<Int, String>) {
+    val o = JSONObject()
+    m.forEach { (k, v) -> o.put(k.toString(), v) }
+    prefs(context).edit().putString(KEY_ARMED, o.toString()).apply()
+  }
+
+  /** Ertelenmiş hatırlatmalar (telefon yeniden başlarsa geri kurulur) */
+  fun snoozed(context: Context): List<Reminder> = try {
+    val arr = JSONArray(prefs(context).getString(KEY_SNOOZED, "[]") ?: "[]")
+    (0 until arr.length()).mapNotNull { parse(arr.optJSONObject(it)) }
+  } catch (e: Exception) {
+    emptyList()
+  }
+
+  fun setSnoozed(context: Context, list: List<Reminder>) {
+    val arr = JSONArray()
+    list.forEach { arr.put(JSONObject(toJson(it))) }
+    prefs(context).edit().putString(KEY_SNOOZED, arr.toString()).apply()
+  }
+
+  private fun shown(context: Context): Set<String> =
+    prefs(context).getStringSet(KEY_SHOWN, emptySet()) ?: emptySet()
+
+  fun wasShown(context: Context, r: Reminder) = shown(context).contains("${r.at}|${r.id}")
+
+  fun markShown(context: Context, r: Reminder) {
+    val old = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+    val keep = shown(context).filter { (it.substringBefore('|').toLongOrNull() ?: 0L) > old }.toSet()
+    prefs(context).edit().putStringSet(KEY_SHOWN, keep + "${r.at}|${r.id}").apply()
+  }
 }
 
 object ReminderScheduler {
@@ -122,63 +165,139 @@ object ReminderScheduler {
   private const val SNOOZE_REQUEST = 30000
   const val EXTRA_ID = "id"
   private const val BASE_REQUEST = 20000
-  const val MAX = 64
+  /** Aynı anda kurulan alarm sayısı; kalanlar kayıtta bekler ve alarmlar çaldıkça sırayla kurulur */
+  private const val MAX = 40
+  /** 1.0.13 ve öncesinin kullandığı yuva sayısı */
+  private const val LEGACY_MAX = 64
+  /** Telefon kapalıyken kaçan hatırlatma bu süre içinde açılırsa gösterilir */
+  private const val GRACE_MS = 30 * 60 * 1000L
 
-  private fun firePending(context: Context, index: Int, id: String?): PendingIntent {
-    val intent = Intent(context, ReminderReceiver::class.java).setAction(ACTION_FIRE)
-    if (id != null) intent.putExtra(EXTRA_ID, id)
-    return PendingIntent.getBroadcast(
-      context, BASE_REQUEST + index, intent,
-      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-  }
+  private fun fireIntent(context: Context, id: String?) =
+    Intent(context, ReminderReceiver::class.java).setAction(ACTION_FIRE).also { if (id != null) it.putExtra(EXTRA_ID, id) }
+
+  private fun firePending(context: Context, slot: Int, id: String?): PendingIntent = PendingIntent.getBroadcast(
+    context, BASE_REQUEST + slot, fireIntent(context, id),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+  )
+
+  /** Yuvadaki alarm hâlâ duruyor mu ("Durmaya zorla" ve bazı pil yöneticileri alarmları siler) */
+  private fun existing(context: Context, slot: Int): PendingIntent? = PendingIntent.getBroadcast(
+    context, BASE_REQUEST + slot, fireIntent(context, null),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
+  )
 
   fun canExact(context: Context): Boolean {
     val am = context.getSystemService(AlarmManager::class.java)
     return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
   }
 
-  /** Bildirimi ayarlanan erteleme süresi kadar sonra yeniden gösterir. */
-  fun snooze(context: Context, r: Reminder, notifId: Int) {
+  private fun arm(context: Context, at: Long, exact: Boolean, op: PendingIntent) {
     val am = context.getSystemService(AlarmManager::class.java)
-    val at = System.currentTimeMillis() + r.snooze * 60_000L
-    val item = r.copy(at = at)
-    val op = PendingIntent.getBroadcast(
-      context, SNOOZE_REQUEST + (notifId and 0xFFF),
-      Intent(context, ReminderReceiver::class.java)
-        .setAction(ACTION_FIRE_ITEM)
-        .putExtra(EXTRA_ITEM, ReminderStore.toJson(item)),
-      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
     val show = ReminderNotifier.contentIntent(context)
     when {
-      canExact(context) && show != null -> am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), op)
-      canExact(context) -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op)
+      // Alarm saati: Doze'dan muaf, en güvenilir yöntem (durum çubuğunda saat simgesi görünebilir)
+      exact && show != null -> am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), op)
+      exact -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op)
       else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op)
     }
   }
 
-  /** Eski alarmları iptal eder, gelecekteki hatırlatmaları kurar. Kurulan alarm sayısını döner. */
-  fun rescheduleAll(context: Context, exact: Boolean = true): Int {
+  private fun snoozePending(context: Context, r: Reminder): PendingIntent = PendingIntent.getBroadcast(
+    context, SNOOZE_REQUEST + (ReminderNotifier.notifId(r) and 0xFFF),
+    Intent(context, ReminderReceiver::class.java)
+      .setAction(ACTION_FIRE_ITEM)
+      .putExtra(EXTRA_ITEM, ReminderStore.toJson(r)),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+  )
+
+  /** Bildirimi ayarlanan erteleme süresi kadar sonra yeniden gösterir. */
+  fun snooze(context: Context, r: Reminder) {
+    val item = r.copy(at = System.currentTimeMillis() + r.snooze * 60_000L)
+    ReminderStore.setSnoozed(context, ReminderStore.snoozed(context).filter { it.id != r.id } + item)
+    arm(context, item.at, canExact(context), snoozePending(context, item))
+  }
+
+  fun forgetSnooze(context: Context, id: String) =
+    ReminderStore.setSnoozed(context, ReminderStore.snoozed(context).filter { it.id != id })
+
+  /** Görevi silinen ya da bildirimi kapatılan ertelemeleri iptal eder. */
+  fun pruneSnoozes(context: Context, valid: Set<String>) {
     val am = context.getSystemService(AlarmManager::class.java)
-    val old = maxOf(ReminderStore.alarmCount(context), MAX)
-    for (i in 0 until old) am.cancel(firePending(context, i, null))
+    // Örnek bildirim ve zaman testi hiçbir planda yer almaz
+    val (keep, drop) = ReminderStore.snoozed(context)
+      .partition { it.id in valid || it.id.startsWith("test-") || it.id.startsWith("zaman-testi-") }
+    if (drop.isEmpty()) return
+    drop.forEach { am.cancel(snoozePending(context, it)) }
+    ReminderStore.setSnoozed(context, keep)
+  }
+
+  /**
+   * Kurulu alarmları listeyle eşitler; yalnızca değişenlere dokunur. Her seferinde hepsini silip
+   * kurmak sistemin "sıradaki alarm" bilgisini onlarca kez yayınlamasına yol açıyordu.
+   */
+  @Synchronized
+  fun sync(context: Context): Int {
+    val am = context.getSystemService(AlarmManager::class.java)
+    val now = System.currentTimeMillis()
+    val exact = ReminderStore.exact(context) && canExact(context)
+    val wanted = LinkedHashMap<String, Reminder>()
+    ReminderStore.load(context).filter { it.at > now }.sortedBy { it.at }.take(MAX)
+      .forEach { wanted["${it.id}|${it.at}|$exact"] = it }
+
+    // Saati gelmiş ama sistemin (kesin alarm izni yokken) geciktirdiği hatırlatmayı iptal etme
+    val late = ReminderStore.load(context)
+      .filter { it.at <= now && now - it.at < GRACE_MS && !ReminderStore.wasShown(context, it) }
+      .map { "${it.id}|${it.at}|" }
+
+    val kept = LinkedHashMap<Int, String>()
+    // Sondan başa: en yakın alarm en son silinir, "sıradaki alarm" boşuna değişmez
+    ReminderStore.armed(context).entries.sortedByDescending { it.value.split('|').getOrNull(1)?.toLongOrNull() ?: 0L }
+      .forEach { (slot, key) ->
+        val op = existing(context, slot)
+        if (op != null && (wanted.containsKey(key) || late.any(key::startsWith)) && !kept.containsValue(key)) {
+          kept[slot] = key
+        } else if (op != null) {
+          am.cancel(op)
+          op.cancel()
+        }
+      }
+
+    var slot = 0
+    val have = kept.values.toSet()
+    wanted.forEach { (key, r) ->
+      if (key in have) return@forEach
+      while (kept.containsKey(slot)) slot++
+      arm(context, r.at, exact, firePending(context, slot, r.id))
+      kept[slot] = key
+    }
+    ReminderStore.setArmed(context, kept)
+    return kept.size
+  }
+
+  /**
+   * Telefon açıldığında ya da uygulama güncellendiğinde hepsini yeniden kurar.
+   * showMissed: telefon kapalıyken kaçanları gösterir (güncellemede alarmlar kaçmaz, gösterilmez).
+   */
+  fun restore(context: Context, showMissed: Boolean) {
+    val am = context.getSystemService(AlarmManager::class.java)
+    for (i in LEGACY_MAX - 1 downTo 0) {
+      existing(context, i)?.let { am.cancel(it); it.cancel() }
+    }
+    ReminderStore.setArmed(context, emptyMap())
 
     val now = System.currentTimeMillis()
-    val items = ReminderStore.load(context).filter { it.at > now }.sortedBy { it.at }.take(MAX)
-    val useExact = exact && canExact(context)
-    val show = ReminderNotifier.contentIntent(context)
-    items.forEachIndexed { i, r ->
-      val op = firePending(context, i, r.id)
-      when {
-        // Alarm saati: Doze'dan muaf, en güvenilir yöntem (durum çubuğunda saat simgesi görünebilir)
-        useExact && show != null -> am.setAlarmClock(AlarmManager.AlarmClockInfo(r.at, show), op)
-        useExact -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.at, op)
-        else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.at, op)
+    if (showMissed) ReminderStore.load(context)
+      .filter { it.at <= now && now - it.at < GRACE_MS && it.kind != "istirahat" && !ReminderStore.wasShown(context, it) }
+      .forEach {
+        ReminderStore.markShown(context, it)
+        ReminderNotifier.show(context, it)
       }
-    }
-    ReminderStore.setAlarmCount(context, items.size)
-    return items.size
+    val snoozed = ReminderStore.snoozed(context)
+    val (due, later) = snoozed.partition { it.at <= now }
+    ReminderStore.setSnoozed(context, later)
+    due.filter { now - it.at < GRACE_MS }.forEach { ReminderNotifier.show(context, it) }
+    later.forEach { arm(context, it.at, canExact(context), snoozePending(context, it)) }
+    sync(context)
   }
 }
 
@@ -310,10 +429,12 @@ object ReminderNotifier {
     return bmp
   }
 
+  fun notifId(r: Reminder) = 50000 + (r.id.hashCode() and 0x7FFF)
+
   fun show(context: Context, r: Reminder) {
     val nm = context.getSystemService(NotificationManager::class.java)
     val channel = channelId(context, r.kind, r.style)
-    val notifId = 50000 + (r.id.hashCode() and 0x7FFF)
+    val notifId = notifId(r)
 
     val public = Notification.Builder(context, channel)
       .setSmallIcon(smallIcon(context))
@@ -375,19 +496,27 @@ object ReminderNotifier {
 
 /** Hatırlatma alarmı tetiklendiğinde bildirimi hemen gösterir. */
 class ReminderReceiver : BroadcastReceiver() {
+  private fun fire(context: Context, r: Reminder) {
+    // 30 dakikadan eski kaçırılmış hatırlatmayı gösterme (ör. telefon uzun süre kapalı kaldıysa)
+    if (System.currentTimeMillis() - r.at > 30 * 60 * 1000L) return
+    ReminderStore.markShown(context, r)
+    ReminderNotifier.show(context, r)
+  }
+
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
       ReminderScheduler.ACTION_FIRE -> {
         val id = intent.getStringExtra(ReminderScheduler.EXTRA_ID) ?: return
-        val r = ReminderStore.load(context).firstOrNull { it.id == id } ?: return
-        // 30 dakikadan eski kaçırılmış hatırlatmayı gösterme (ör. telefon uzun süre kapalı kaldıysa)
-        if (System.currentTimeMillis() - r.at > 30 * 60 * 1000L) return
-        ReminderNotifier.show(context, r)
+        val r = ReminderStore.load(context).firstOrNull { it.id == id }
+        if (r != null && !ReminderStore.wasShown(context, r)) fire(context, r)
+        // Sıradaki hatırlatmayı kur (uygulama uzun süre açılmasa da liste ilerler)
+        ReminderScheduler.sync(context)
       }
       ReminderScheduler.ACTION_FIRE_ITEM -> {
         val r = ReminderStore.parse(
           intent.getStringExtra(ReminderScheduler.EXTRA_ITEM)?.let { runCatching { JSONObject(it) }.getOrNull() },
         ) ?: return
+        ReminderScheduler.forgetSnooze(context, r.id)
         ReminderNotifier.show(context, r)
       }
       ReminderScheduler.ACTION_SNOOZE -> {
@@ -396,7 +525,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val r = ReminderStore.parse(
           intent.getStringExtra(ReminderScheduler.EXTRA_ITEM)?.let { runCatching { JSONObject(it) }.getOrNull() },
         ) ?: return
-        ReminderScheduler.snooze(context, r, notifId)
+        ReminderScheduler.snooze(context, r)
       }
       ReminderScheduler.ACTION_DISMISS -> {
         val notifId = intent.getIntExtra("notifId", 0)

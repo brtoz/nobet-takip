@@ -9,12 +9,18 @@ import { fromLocalIso } from './duties';
 import { syncLiveShift } from './liveSync';
 import { occurrencesInRange } from './schedule';
 import { shiftWeather, type HourlyForecast } from './weather';
-import { forecastForNotifications } from './weatherCache';
+import { cachedForecast, forecastForNotifications } from './weatherCache';
 
 const CHANNEL_ID = 'vardiya';
-/** Android tek uygulama için zamanlanmış alarm sayısını sınırlar; güvenli pencere. */
+/** Expo zamanlayıcısı (yerel modül yoksa): işletim sistemi alarm sayısını sınırlar; güvenli pencere. */
 const DAYS_AHEAD = 21;
 const MAX_SCHEDULED = 60;
+/**
+ * Android yerel modülü listenin tamamını cihazda saklar, yalnızca en yakın alarmları kurar ve
+ * alarmlar çaldıkça ilerler. Böylece uygulama aylarca açılmasa da hatırlatmalar sürer.
+ */
+const NATIVE_DAYS_AHEAD = 120;
+const NATIVE_MAX = 300;
 
 export const notificationsSupported = Platform.OS !== 'web';
 
@@ -111,12 +117,14 @@ export function planNotifications(
   data: AppData,
   now: Date,
   forecast: HourlyForecast | null = null,
+  daysAhead = DAYS_AHEAD,
+  max = MAX_SCHEDULED,
 ): PlannedNotification[] {
   const n = data.settings.notifications;
   if (!n.enabled) return [];
   const plan: PlannedNotification[] = [];
   const from = toDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-  const list = occurrencesInRange(data, from, DAYS_AHEAD + 1);
+  const list = occurrencesInRange(data, from, daysAhead + 1);
   const title = (label: string) => label.charAt(0) + label.slice(1).toLocaleLowerCase('tr-TR');
 
   for (const o of list) {
@@ -200,7 +208,7 @@ export function planNotifications(
   return plan
     .filter((p) => p.at.getTime() > now.getTime() + 5000)
     .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, MAX_SCHEDULED);
+    .slice(0, max);
 }
 
 const toNative = (p: PlannedNotification, snooze: number) => ({
@@ -222,27 +230,61 @@ const toNative = (p: PlannedNotification, snooze: number) => ({
 /** Android'de yerel modül (alarm saati kesinliği) kullanılabilir mi */
 const nativeReminders = () => Platform.OS === 'android' && !!CanliGorev;
 
+const sameForecast = (a: HourlyForecast, b: HourlyForecast | null) =>
+  !!b && a.times[0] === b.times[0] && a.temps.join() === b.temps.join() && a.codes.join() === b.codes.join();
+
+let pendingTest: PlannedNotification | null = null;
+
+/** Son çalıştırmanın sırası: eski bir planlama, sonradan başlayan yenisinin üzerine yazamaz. */
+let runId = 0;
+
+/** Erteleme düğmesi hâlâ anlamlı olan hatırlatmalar (saati geçmiş ama görevi duran kayıtlar dahil). */
+export function validReminderIds(data: AppData, now: Date): string[] {
+  // Tüm hatırlatma saatleri görevden önce olduğundan dünden itibaren planlamak yeterli
+  const past = new Date(now.getTime() - 2 * 86400000);
+  return planNotifications(data, past, null, 4, NATIVE_MAX).map((p) => p.id);
+}
+
 /**
  * Tüm bildirimleri yeniden planlar. Hata fırlatabilir; çağıran taraf kullanıcıya göstermeli.
  * Döndürülen sayı planlanan bildirim adedidir.
+ *
+ * Hava durumu beklenmez: önce eldeki tahminle hemen planlanır, tahmin eskiyse yenilenince
+ * metinler tazelenir. Android'de izin yokken de planlanır; izin verildiği an çalışır.
  */
-export async function rescheduleAll(data: AppData, extra: PlannedNotification[] = []): Promise<number> {
+export async function rescheduleAll(data: AppData): Promise<number> {
   if (!notificationsSupported) return 0;
+  // Kurulu zaman testi sonraki planlamalarda silinmesin
+  const extra = pendingTest && pendingTest.at.getTime() > Date.now() ? [pendingTest] : [];
+  const run = ++runId;
+  const stale = () => run !== runId;
   await syncLiveShift(data);
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (stale()) return 0;
   const n = data.settings.notifications;
-  const perm = await Notifications.getPermissionsAsync();
-  const on = n.enabled && perm.granted;
-  // Hava durumu açıksa görev saatlerine göre tahmin ve gerekirse buzlanma uyarısı eklenir
-  const forecast = on && data.settings.weatherEnabled ? await forecastForNotifications().catch(() => null) : null;
-  const plan = on ? [...planNotifications(data, new Date(), forecast), ...extra] : extra;
+  const useWeather = n.enabled && data.settings.weatherEnabled;
+  const cached = useWeather ? await cachedForecast() : null;
+  if (stale()) return 0;
 
   if (nativeReminders()) {
-    // Android: AlarmManager.setAlarmClock ile doğrudan; Doze/pil tasarrufunda ertelenmez
-    return CanliGorev!.setReminders(JSON.stringify(plan.map((p) => toNative(p, n.snoozeMinutes))), n.exactDelivery);
+    const apply = (forecast: HourlyForecast | null) => {
+      const now = new Date();
+      const plan = [...planNotifications(data, now, forecast, NATIVE_DAYS_AHEAD, NATIVE_MAX), ...extra];
+      const json = JSON.stringify(plan.map((p) => toNative(p, n.snoozeMinutes)));
+      return CanliGorev!.setReminders(json, n.exactDelivery, validReminderIds(data, now));
+    };
+    const count = await apply(cached);
+    if (useWeather) {
+      void forecastForNotifications()
+        .then((fresh) => (stale() || !fresh || sameForecast(fresh, cached) ? undefined : apply(fresh)))
+        .catch(() => undefined);
+    }
+    return count;
   }
 
-  if (!n.enabled || !perm.granted) return 0;
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const perm = await Notifications.getPermissionsAsync();
+  if (stale() || !n.enabled || !perm.granted) return 0;
+  const plan = [...planNotifications(data, new Date(), cached), ...extra];
   await ensureChannel();
   for (const p of plan) {
     await Notifications.scheduleNotificationAsync({
@@ -345,18 +387,17 @@ export async function scheduleTimingTest(data: AppData, style: NotificationStyle
   const ok = await requestPermission();
   if (!ok) throw new Error('Bildirim izni verilmedi. Telefon ayarlarından izin verebilirsiniz.');
   const at = new Date(Math.ceil((Date.now() + 60_000) / 60_000) * 60_000);
-  await rescheduleAll(data, [
-    {
-      id: `zaman-testi-${at.getTime()}`,
-      title: `Zaman testi ${formatClock(at)}`,
-      summary: `Tam ${formatClock(at)} saatinde gelmeli`,
-      body: `Bu bildirim tam ${formatClock(at)} saatinde gelmeli. Ekranı kapatıp bekleyin.`,
-      at,
-      kind: 'ozel',
-      color: '#F5C451',
-      badge: '!',
-      style,
-    },
-  ]);
+  pendingTest = {
+    id: `zaman-testi-${at.getTime()}`,
+    title: `Zaman testi ${formatClock(at)}`,
+    summary: `Tam ${formatClock(at)} saatinde gelmeli`,
+    body: `Bu bildirim tam ${formatClock(at)} saatinde gelmeli. Ekranı kapatıp bekleyin.`,
+    at,
+    kind: 'ozel',
+    color: '#F5C451',
+    badge: '!',
+    style,
+  };
+  await rescheduleAll(data);
   return at;
 }

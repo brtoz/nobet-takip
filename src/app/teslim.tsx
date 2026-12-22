@@ -38,7 +38,7 @@ interface Step {
  */
 export default function DeliverySetupScreen() {
   const c = useTheme();
-  const { data, updateSettings } = useAppStore();
+  const { data, updateSettings, rescheduleNow } = useAppStore();
   const n = data.settings.notifications;
   const [notif, setNotif] = useState<Status>('unknown');
   const [exact, setExact] = useState<Status>('unknown');
@@ -68,6 +68,8 @@ export default function DeliverySetupScreen() {
   const finish = () => {
     const first = !data.settings.deliverySetupDone;
     updateSettings({ deliverySetupDone: true, notifications: { ...n, exactDelivery: true } });
+    // Bu ekranda verilen alarm izni hemen kullanılsın
+    void rescheduleNow().catch(() => undefined);
     if (first || !router.canGoBack()) router.replace('/');
     else router.back();
   };

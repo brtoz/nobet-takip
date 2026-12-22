@@ -22,7 +22,7 @@ describe('canlı bildirim listesi', () => {
     expect(items.some((i) => i.id === 'g-a' && i.label === 'YKN')).toBe(true);
     expect(items.some((i) => i.id === 'g-eski')).toBe(false);
     expect(items.some((i) => i.id === 'v-2026-12-14')).toBe(false); // istirahat
-    expect(items.length).toBeLessThanOrEqual(30);
+    expect(items.length).toBeLessThanOrEqual(200);
   });
 
   test('ayar kapalıysa boş', () => {

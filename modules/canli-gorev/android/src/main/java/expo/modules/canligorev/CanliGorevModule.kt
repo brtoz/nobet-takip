@@ -35,16 +35,21 @@ class CanliGorevModule : Module() {
       }
     }
 
-    /** Görev listesini kaydeder, başlangıç alarmlarını kurar ve şu an süren görev varsa bildirimi gösterir. */
+    /** Görev listesini kaydeder, sıradaki başlangıç alarmını kurar ve süren görev varsa bildirimi gösterir. */
     AsyncFunction("setSchedule") { itemsJson: String ->
       LiveShiftStore.save(context, itemsJson)
-      LiveShiftScheduler.rescheduleAll(context)
+      LiveShiftScheduler.refresh(context)
     }
 
-    /** Hatırlatmaları kaydeder ve alarm saati kesinliğinde kurar. Kurulan sayı döner. */
-    AsyncFunction("setReminders") { itemsJson: String, exact: Boolean ->
+    /**
+     * Hatırlatmaları kaydeder; yalnızca değişen alarmlara dokunur. Kurulu alarm sayısı döner.
+     * validIds: hâlâ geçerli hatırlatma kimlikleri; listede olmayanların ertelemesi iptal edilir.
+     */
+    AsyncFunction("setReminders") { itemsJson: String, exact: Boolean, validIds: List<String> ->
       ReminderStore.save(context, itemsJson)
-      ReminderScheduler.rescheduleAll(context, exact)
+      ReminderStore.setExact(context, exact)
+      ReminderScheduler.pruneSnoozes(context, validIds.toSet())
+      ReminderScheduler.sync(context)
     }
 
     /** Tek bir hatırlatmayı hemen gösterir (test ve tarz önizlemesi) */
@@ -52,10 +57,6 @@ class CanliGorevModule : Module() {
       ReminderStore.parse(JSONObject(itemJson))?.let { ReminderNotifier.show(context, it) }
     }
 
-    /**
-     * Doğrudan titreşim motoru. Sistemin "dokunma titreşimi" ayarı kapalı olsa da hissedilir
-     * (performHapticFeedback bu ayar kapalıyken sessizce hiçbir şey yapmaz).
-     */
     /** Uygulama pil optimizasyonundan muaf mı (arka planda alarmlar kısıtlanmaz) */
     Function("batteryUnrestricted") {
       val pm = context.getSystemService(PowerManager::class.java)
@@ -64,7 +65,8 @@ class CanliGorevModule : Module() {
 
     AsyncFunction("clear") {
       LiveShiftStore.save(context, "[]")
-      LiveShiftScheduler.rescheduleAll(context)
+      LiveShiftStore.clearDismissed(context)
+      LiveShiftScheduler.refresh(context)
     }
 
     /** Canlı güncelleme ayar sayfası (Android 16+), yoksa uygulamanın bildirim ayarları */

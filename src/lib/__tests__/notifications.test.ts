@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { createDefaultData } from '../defaults';
-import { planNotifications, sampleNotification } from '../notifications';
+import { planNotifications, sampleNotification, validReminderIds } from '../notifications';
 
 describe('bildirim planı', () => {
   const base = () => {
@@ -116,5 +116,24 @@ describe('hava durumuna göre bildirim', () => {
     expect(item.body.split('\n')[0]).toBe('Nöbet 08:00–08:00 (24 saat)');
     expect(item.body).toContain('Gece -4°');
     expect(item.style).toBe('alarm');
+  });
+});
+
+describe('uzun plan ve erteleme', () => {
+  test('uzun pencere istenince liste aylar sonrasını kapsar', () => {
+    const d = createDefaultData();
+    d.pattern = { enabled: true, startDate: '2026-12-01', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
+    const now = new Date(2026, 11, 13, 6, 0);
+    const long = planNotifications(d, now, null, 120, 300);
+    expect(long.length).toBeGreaterThan(100);
+    expect(long[long.length - 1].at.getTime() - now.getTime()).toBeGreaterThan(110 * 86400000);
+  });
+  test('saati geçmiş hatırlatmanın ertelemesi geçerli kalır, silinen görevinki kalmaz', () => {
+    const d = createDefaultData();
+    d.pattern = { enabled: true, startDate: '2026-12-01', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] }; // 13 Aralık nöbet
+    const now = new Date(2026, 11, 13, 8, 30);
+    expect(validReminderIds(d, now)).toContain('nobet-2026-12-13');
+    d.overrides['2026-12-13'] = { kind: 'cleared', updatedAt: '' };
+    expect(validReminderIds(d, now)).not.toContain('nobet-2026-12-13');
   });
 });

@@ -5,7 +5,7 @@ declare class CanliGorevModule extends NativeModule<{}> {
   canPostPromoted(): boolean;
   setSchedule(itemsJson: string): Promise<void>;
   clear(): Promise<void>;
-  setReminders(itemsJson: string, exact: boolean): Promise<number>;
+  setReminders(itemsJson: string, exact: boolean, validIds: string[]): Promise<number>;
   showReminder(itemJson: string): void;
   openSettings(): void;
   batteryUnrestricted(): boolean;

@@ -5,12 +5,18 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.text.format.DateFormat
+import java.util.Date
 
 /** Canlı görev bildirimini oluşturur. */
 object LiveShiftNotifier {
   private const val CHANNEL_ID = "canli-gorev"
   private const val NOTIFICATION_ID = 4711
+  private const val EXTRA_SIG = "canligorev.imza"
 
   private fun ensureChannel(context: Context) {
     val nm = context.getSystemService(NotificationManager::class.java)
@@ -38,10 +44,26 @@ object LiveShiftNotifier {
     )
   }
 
+  /** Kullanıcı kaydırıp kapatırsa aynı görev için yeniden gösterilmez. */
+  private fun dismissIntent(context: Context, s: LiveShift): PendingIntent = PendingIntent.getBroadcast(
+    context, 1,
+    // Her görevin yayını ayrı olsun: biten görevinki yenisini kapatmış saymasın
+    Intent(context, LiveShiftReceiver::class.java).setAction(ACTION_DISMISSED).putExtra(EXTRA_KEY, s.key)
+      .setData(Uri.fromParts("canligorev", s.key, null)),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+  )
+
   fun show(context: Context, s: LiveShift, now: Long) {
-    ensureChannel(context)
+    if (LiveShiftStore.isDismissed(context, s.key)) return
     val total = (s.endMs - s.startMs).coerceAtLeast(1)
     val pct = (((now - s.startMs).toDouble() / total) * 100).toInt().coerceIn(0, 100)
+    val nm = context.getSystemService(NotificationManager::class.java)
+    // Görünen hiçbir şey değişmediyse sistemi bildirimi yeniden çizmeye zorlama
+    val sig = "${s.key}|${s.title}|$pct|${s.seconds}"
+    if (nm.activeNotifications.any { it.id == NOTIFICATION_ID && it.notification.extras.getString(EXTRA_SIG) == sig }) return
+    ensureChannel(context)
+
+    val endText = DateFormat.getTimeFormat(context).format(Date(s.endMs))
 
     // Kilit ekranında ayrıntı gizlenir
     val public = Notification.Builder(context, CHANNEL_ID)
@@ -52,19 +74,22 @@ object LiveShiftNotifier {
     val b = Notification.Builder(context, CHANNEL_ID)
       .setSmallIcon(smallIcon(context))
       .setContentTitle(s.title)
-      .setContentText("Kalan süre · %$pct")
+      .setContentText(if (s.seconds) "Kalan süre · %$pct" else "Bitiş $endText · %$pct")
       .setColor(s.color)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setCategory(Notification.CATEGORY_PROGRESS)
       .setVisibility(Notification.VISIBILITY_PRIVATE)
       .setPublicVersion(public)
-      // Bitiş anına geri sayan kronometre (durum çubuğundaki yongada da görünür)
-      .setWhen(s.endMs)
-      .setShowWhen(true)
-      .setUsesChronometer(true)
-      .setChronometerCountDown(true)
       .setTimeoutAfter((s.endMs - now).coerceAtLeast(1000))
+      .setDeleteIntent(dismissIntent(context, s))
+      .addExtras(Bundle().apply { putString(EXTRA_SIG, sig) })
+    if (s.seconds) {
+      // Bitiş anına geri sayan kronometre
+      b.setWhen(s.endMs).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+    } else {
+      b.setShowWhen(false)
+    }
     contentIntent(context)?.let { b.setContentIntent(it) }
 
     if (Build.VERSION.SDK_INT >= 36) {
@@ -81,7 +106,7 @@ object LiveShiftNotifier {
       b.setProgress(100, pct, false)
     }
 
-    context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, b.build())
+    nm.notify(NOTIFICATION_ID, b.build())
   }
 
   fun cancel(context: Context) {

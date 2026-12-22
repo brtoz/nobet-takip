@@ -286,14 +286,26 @@ export default function NotificationsScreen() {
             title="Devam eden görevi göster"
             subtitle={
               liveSupported
-                ? 'Vardiya/görev sürerken üst çubukta (kamera yanında) kalan süre görünür'
-                : 'Bildirim alanında kalan süre görünür. Üst çubuk çipi Android 16 ve üstünde çalışır'
+                ? 'Vardiya/görev sürerken üst çubukta (kamera yanında) görev adı görünür'
+                : 'Bildirim alanında bitiş saati ve ilerleme görünür. Üst çubuk çipi Android 16 ve üstünde çalışır'
             }
             disabled={!n.enabled}
             value={n.liveNotification}
             onValueChange={(v) => set({ liveNotification: v })}
-            last={!(liveSupported && n.liveNotification)}
+            last={!n.liveNotification}
           />
+          {n.liveNotification && (
+            <SwitchRow
+              icon="timer-outline"
+              iconColor="#EF4444"
+              title="Saniye saniye geri sayım"
+              subtitle="Telefon takılıyorsa kapalı tutun; kapalıyken bitiş saati görünür"
+              disabled={!n.enabled}
+              value={n.liveSeconds}
+              onValueChange={(v) => set({ liveSeconds: v })}
+              last={!liveSupported}
+            />
+          )}
           {liveSupported && n.liveNotification && (
             <NavRow
               icon={promotedOk ? 'checkmark-circle' : 'alert-circle'}

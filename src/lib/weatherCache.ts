@@ -13,12 +13,24 @@ export interface CachedWeather extends WeatherNow {
   lon: number;
 }
 
+/**
+ * Hava durumu ya da internet kapatıldığında artar. Süren işler her adımda bunu denetler:
+ * kapatıldıktan sonra ağ isteği yapılmaz ve silinen konum yeniden yazılmaz.
+ */
+let generation = 0;
+let abort = new AbortController();
+export const weatherGeneration = () => generation;
+export const weatherSignal = () => abort.signal;
+
 export async function saveWeatherCache(w: WeatherNow, lat: number, lon: number): Promise<void> {
   const v: CachedWeather = { ...w, lat: roundCoord(lat), lon: roundCoord(lon) };
   await AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(v));
 }
 
 export async function clearWeatherCache(): Promise<void> {
+  generation++;
+  abort.abort();
+  abort = new AbortController();
   await AsyncStorage.multiRemove([WEATHER_CACHE_KEY, '@nobet-takip/tahmin']);
 }
 
@@ -38,15 +50,21 @@ export async function freshWeatherForWidget(): Promise<CachedWeather | null> {
   const c = await readWeatherCache();
   if (!c) return null;
   if (Date.now() - c.fetchedAt < STALE_MS) return c;
+  const gen = generation;
   try {
-    const w = await fetchWeather(c.lat, c.lon);
+    const w = await fetchWeather(c.lat, c.lon, abort.signal);
+    if (gen !== generation) return null;
     const next: CachedWeather = { ...c, ...w, fetchedAt: Date.now() };
     await AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(next));
     return next;
   } catch {
-    // 6 saatten eski veri gösterilmez
-    return Date.now() - c.fetchedAt < 6 * STALE_MS ? c : null;
+    return displayable(c);
   }
+}
+
+/** 6 saatten eski sıcaklık "şu anki" gibi gösterilmez. */
+export function displayable(c: CachedWeather | null, now = Date.now()): CachedWeather | null {
+  return c && now - c.fetchedAt < 6 * STALE_MS ? c : null;
 }
 
 /** Bildirimler için saatlik tahmin önbelleği (yalnızca bu cihazda). */
@@ -60,28 +78,41 @@ interface CachedForecast extends HourlyForecast {
   fetchedAt: number;
 }
 
+async function readForecast(): Promise<{ w: CachedWeather | null; f: CachedForecast | null }> {
+  const w = await readWeatherCache();
+  if (!w) return { w: null, f: null };
+  try {
+    const raw = await AsyncStorage.getItem(FORECAST_CACHE_KEY);
+    const f = raw ? (JSON.parse(raw) as CachedForecast) : null;
+    return { w, f: f && f.lat === w.lat && f.lon === w.lon ? f : null };
+  } catch {
+    return { w, f: null };
+  }
+}
+
+const usable = (f: CachedForecast | null) => (f && Date.now() - f.fetchedAt < FORECAST_MAX_AGE_MS ? f : null);
+
+/** Ağ kullanmadan eldeki tahmin (24 saatten eskiyse null). */
+export async function cachedForecast(): Promise<HourlyForecast | null> {
+  return usable((await readForecast()).f);
+}
+
 /**
  * Uygulamanın son konumu için saatlik tahmini döner (3 saatte bir yenilenir).
  * Konum hiç alınmamışsa ya da ağ yoksa ve önbellek 24 saatten eskiyse null.
  */
 export async function forecastForNotifications(): Promise<HourlyForecast | null> {
-  const w = await readWeatherCache();
-  if (!w) return null;
-  let cached: CachedForecast | null = null;
+  const gen = generation;
+  const { w, f: cached } = await readForecast();
+  if (!w || gen !== generation) return null;
+  if (cached && Date.now() - cached.fetchedAt < FORECAST_FRESH_MS) return cached;
   try {
-    const raw = await AsyncStorage.getItem(FORECAST_CACHE_KEY);
-    cached = raw ? (JSON.parse(raw) as CachedForecast) : null;
-  } catch {
-    cached = null;
-  }
-  const sameSpot = cached && cached.lat === w.lat && cached.lon === w.lon;
-  if (cached && sameSpot && Date.now() - cached.fetchedAt < FORECAST_FRESH_MS) return cached;
-  try {
-    const f = await fetchForecast(w.lat, w.lon);
+    const f = await fetchForecast(w.lat, w.lon, abort.signal);
+    if (gen !== generation) return null;
     const next: CachedForecast = { ...f, lat: w.lat, lon: w.lon, fetchedAt: Date.now() };
     await AsyncStorage.setItem(FORECAST_CACHE_KEY, JSON.stringify(next));
     return f;
   } catch {
-    return cached && sameSpot && Date.now() - cached.fetchedAt < FORECAST_MAX_AGE_MS ? cached : null;
+    return usable(cached);
   }
 }

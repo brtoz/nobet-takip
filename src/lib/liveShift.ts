@@ -13,10 +13,12 @@ export interface LiveItem {
   startMs: number;
   endMs: number;
   color: string;
+  seconds: boolean;
 }
 
-const DAYS_AHEAD = 14;
-const MAX_ITEMS = 30;
+/** Yerel taraf tek alarmla listeyi ilerletir; uygulama uzun süre açılmasa da canlı bildirim sürer. */
+const DAYS_AHEAD = 120;
+const MAX_ITEMS = 200;
 
 /**
  * Saf fonksiyon: devam eden ve yaklaşan vardiya/görevlerden canlı bildirim listesi üretir.
@@ -25,6 +27,7 @@ const MAX_ITEMS = 30;
  */
 export function buildLiveItems(data: AppData, now: Date): LiveItem[] {
   if (!data.settings.notifications.liveNotification) return [];
+  const seconds = data.settings.notifications.liveSeconds;
   const nowMs = now.getTime();
   const items: LiveItem[] = [];
   const from = toDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
@@ -38,6 +41,7 @@ export function buildLiveItems(data: AppData, now: Date): LiveItem[] {
       startMs: o.start.getTime(),
       endMs: o.end.getTime(),
       color: c.main,
+      seconds,
     });
   }
   for (const d of data.duties) {
@@ -52,6 +56,7 @@ export function buildLiveItems(data: AppData, now: Date): LiveItem[] {
       startMs: start.getTime(),
       endMs: end.getTime(),
       color: c.main,
+      seconds,
     });
   }
   return items.sort((a, b) => a.startMs - b.startMs).slice(0, MAX_ITEMS);

@@ -6,7 +6,7 @@ import { requestWidgetUpdate, type WidgetTaskHandler } from 'react-native-androi
 import type { AppData } from '@/types';
 import { syncLiveShift } from '@/lib/liveSync';
 import type { WeatherNow } from '@/lib/weather';
-import { freshWeatherForWidget, readWeatherCache } from '@/lib/weatherCache';
+import { displayable, freshWeatherForWidget, readWeatherCache } from '@/lib/weatherCache';
 import { STORAGE_KEY } from '@/lib/storage';
 import { normalizeAppData } from '@/lib/validate';
 import { buildWidgetModel } from './model';
@@ -37,7 +37,7 @@ export const widgetTaskHandler: WidgetTaskHandler = async ({ widgetAction, rende
   const weather = data?.settings.weatherEnabled ? await freshWeatherForWidget() : null;
   renderWidget(render(data, weather));
   // Periyodik güncellemede canlı bildirim listesini de ileri sarar (uygulama açılmasa bile)
-  if (data) await syncLiveShift(data);
+  if (data && widgetAction !== 'WIDGET_RESIZED') await syncLiveShift(data);
 };
 
 /** Uygulama içinden veri değişince widget'ı hemen yeniler. */
@@ -45,6 +45,6 @@ export function updateWidget(data: AppData): void {
   if (Platform.OS !== 'android') return;
   requestWidgetUpdate({
     widgetName: WIDGET_NAME,
-    renderWidget: async () => render(data, data.settings.weatherEnabled ? await readWeatherCache() : null),
+    renderWidget: async () => render(data, data.settings.weatherEnabled ? displayable(await readWeatherCache()) : null),
   }).catch((e) => console.warn('[NöbetTakip] Widget güncellenemedi:', e instanceof Error ? e.message : e));
 }

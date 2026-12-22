@@ -2,13 +2,14 @@ import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { fetchWeather, placeName, roundCoord, type WeatherNow } from '@/lib/weather';
-import { saveWeatherCache } from '@/lib/weatherCache';
+import { saveWeatherCache, weatherGeneration, weatherSignal } from '@/lib/weatherCache';
 
 const REFRESH_MS = 30 * 60 * 1000;
 
 // Uygulama açıkken ekranlar arası paylaşılan önbellek (kalıcı olarak saklanmaz)
 let cache: WeatherNow | null = null;
 let inflight: Promise<WeatherNow | null> | null = null;
+let inflightGen = -1;
 /** Son denemede telefonun konumu (GPS) kapalıydı ve bilinen bir konum da yoktu */
 let locationOff = false;
 const listeners = new Set<() => void>();
@@ -24,8 +25,12 @@ export async function requestWeatherPermission(): Promise<boolean> {
 
 async function load(): Promise<WeatherNow | null> {
   if (Platform.OS === 'web') return null;
+  // Hava durumu ya da internet bu sırada kapatılırsa hiçbir sonraki adım çalışmaz
+  const gen = weatherGeneration();
+  const signal = weatherSignal();
+  const off = () => gen !== weatherGeneration();
   const perm = await Location.getForegroundPermissionsAsync();
-  if (!perm.granted) return null;
+  if (!perm.granted || off()) return null;
   // Düşük hassasiyet yeterli; önce son bilinen konum (pil dostu, hiçbir pencere açmaz)
   let pos = await Location.getLastKnownPositionAsync({ maxAge: 3 * 60 * 60 * 1000 });
   if (!pos) {
@@ -39,8 +44,10 @@ async function load(): Promise<WeatherNow | null> {
     pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
   }
   locationOff = false;
+  if (off()) return null;
   const { latitude, longitude } = pos.coords;
-  const w = await fetchWeather(latitude, longitude);
+  const w = await fetchWeather(latitude, longitude, signal);
+  if (off()) return null;
   let place = '';
   try {
     // Yer adı servisine de yalnızca ~1 km'ye yuvarlanmış konum gönderilir
@@ -52,18 +59,21 @@ async function load(): Promise<WeatherNow | null> {
   } catch {
     // Yer adı alınamazsa yalnızca sıcaklık gösterilir
   }
+  if (off()) return null;
   const result = { ...w, place, fetchedAt: Date.now() };
   // Widget aynı değeri gösterebilsin (yalnızca bu cihazda)
-  saveWeatherCache(result, latitude, longitude).catch(() => undefined);
+  await saveWeatherCache(result, latitude, longitude).catch(() => undefined);
   return result;
 }
 
 function refresh(force = false) {
-  if (inflight) return;
+  const gen = weatherGeneration();
+  if (inflight && inflightGen === gen) return;
   if (!force && cache && Date.now() - cache.fetchedAt < REFRESH_MS) return;
-  inflight = load()
+  inflightGen = gen;
+  const job = load()
     .then((w) => {
-      if (w) cache = w;
+      if (w && gen === weatherGeneration()) cache = w;
       return w;
     })
     .catch((e) => {
@@ -71,9 +81,10 @@ function refresh(force = false) {
       return null;
     })
     .finally(() => {
-      inflight = null;
+      if (inflight === job) inflight = null;
       listeners.forEach((l) => l());
     });
+  inflight = job;
 }
 
 /** Etkinse güncel hava durumunu döner; 30 dakikada bir ve uygulama öne geldiğinde yenilenir. */
