@@ -53,7 +53,12 @@ export function findRange(text: string): { start: Date; end: Date } | null {
     end = Number.isNaN(n[5]) ? mk(n[2], n[1], n[0], n[8], n[9]) : mk(n[7], n[6], n[5], n[8], n[9]);
   }
   if (!start || !end) return null;
-  if (end.getTime() <= start.getTime()) end = new Date(end.getTime() + 24 * 3600 * 1000);
+  if (end.getTime() <= start.getTime()) {
+    // Bitiş tarihi yazılmamış ya da hatalı: başlangıç gününün bitiş saati, o da geçmişse ertesi gün
+    const at = (plus: number) =>
+      new Date(start.getFullYear(), start.getMonth(), start.getDate() + plus, end!.getHours(), end!.getMinutes());
+    end = at(0).getTime() > start.getTime() ? at(0) : at(1);
+  }
   return { start, end };
 }
 

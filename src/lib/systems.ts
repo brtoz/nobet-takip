@@ -1,6 +1,6 @@
 import type { DateKey, RotationPattern, ShiftType } from '@/types';
 import { shiftColors } from '@/theme/colors';
-import { addDays, diffDays } from './date';
+import { addDays, diffDays, fromDateKey } from './date';
 
 /** Kurulumda sunulan hazır vardiya sistemi. `seq` her eleman bir gün olacak şekilde tek döngüdür. */
 export interface ShiftSystem {
@@ -102,19 +102,32 @@ export interface DetectMatch {
  * Her sistem için her olası kaydırma denenir; tüm işaretlerle uyuşanlar döner.
  * Kısa döngüler önce gelir (daha az işaretle bile kesinleşir).
  */
-export function detectSystems(marks: Record<DateKey, ShiftType>, today: DateKey): DetectMatch[] {
+export function detectSystems(
+  marks: Record<DateKey, ShiftType>,
+  today: DateKey,
+  /** Hafta sonu mesai yok kuralı açıksa, mesaiye denk gelen hafta sonunun istirahat işaretlenmesi kabul edilir */
+  noWeekendMesai = false,
+): DetectMatch[] {
   const entries = Object.entries(marks);
   if (entries.length === 0) return [];
-  const out: DetectMatch[] = [];
+  const out: (DetectMatch & { relaxed: boolean })[] = [];
   for (const system of SHIFT_SYSTEMS) {
     const n = system.seq.length;
     for (let todayIndex = 0; todayIndex < n; todayIndex++) {
+      let relaxed = false;
       const ok = entries.every(([d, t]) => {
         const k = (((todayIndex + diffDays(today, d)) % n) + n) % n;
-        return system.seq[k] === t;
+        if (system.seq[k] === t) return true;
+        const day = fromDateKey(d).getDay();
+        if (!noWeekendMesai || system.seq[k] !== 'MESAI' || t !== 'ISTIRAHAT' || (day !== 0 && day !== 6)) return false;
+        relaxed = true;
+        return true;
       });
-      if (ok) out.push({ system, todayIndex });
+      if (ok) out.push({ system, todayIndex, relaxed });
     }
   }
-  return out.sort((a, b) => a.system.seq.length - b.system.seq.length);
+  // Birebir uyanlar önce gelir
+  return out
+    .sort((a, b) => Number(a.relaxed) - Number(b.relaxed) || a.system.seq.length - b.system.seq.length)
+    .map(({ system, todayIndex }) => ({ system, todayIndex }));
 }

@@ -76,8 +76,19 @@ function shiftTime(t: TimeString, minutes: number): TimeString {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Bir günün görevini çözer: elle girilen > tekrarlayan düzen. */
+/**
+ * Bir günün görevini çözer: elle girilen > tekrarlayan düzen.
+ * Düzenden gelen istirahat, önceki günün görevi bitmeden başlamaz (ör. 09:00'da biten hafta sonu nöbeti).
+ */
 export function occurrenceFor(data: ScheduleSource, date: DateKey): ShiftOccurrence | null {
+  const o = resolveDay(data, date);
+  if (!o || o.type !== 'ISTIRAHAT' || o.source !== 'pattern') return o;
+  const prev = resolveDay(data, addDays(date, -1));
+  if (!prev || prev.type === 'ISTIRAHAT' || prev.end <= o.start || prev.end >= o.end) return o;
+  return { ...o, start: prev.end, startTime: prev.endTime };
+}
+
+function resolveDay(data: ScheduleSource, date: DateKey): ShiftOccurrence | null {
   const ov = data.overrides[date];
   if (ov?.kind === 'shift') {
     const e = ov.entry;
@@ -113,11 +124,12 @@ export function occurrencesInRange(data: ScheduleSource, from: DateKey, days: nu
 /** Şu an devam eden görev. Önceki günden taşan görevleri de dikkate alır. */
 export function currentOccurrence(list: ShiftOccurrence[], now: Date): ShiftOccurrence | null {
   const t = now.getTime();
-  // Çakışma varsa en son başlayanı tercih et
+  // Çakışmada görev istirahatten önce gelir; ikisi de görevse en son başlayan
+  const rest = (o: ShiftOccurrence) => o.type === 'ISTIRAHAT';
   let found: ShiftOccurrence | null = null;
   for (const o of list) {
     if (o.start.getTime() <= t && t < o.end.getTime()) {
-      if (!found || o.start > found.start) found = o;
+      if (!found || (rest(found) && !rest(o)) || (rest(found) === rest(o) && o.start > found.start)) found = o;
     }
   }
   return found;

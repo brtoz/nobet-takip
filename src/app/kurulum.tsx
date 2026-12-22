@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInRight } from 'react-native-reanimated';
 import type { DateKey, ShiftType } from '@/types';
 import { SHIFT_TYPES } from '@/types';
@@ -29,6 +29,7 @@ import {
 } from '@/lib/systems';
 import { useAppStore } from '@/store/AppStore';
 import { useTheme, useShiftColors } from '@/hooks/useTheme';
+import { clearWeatherCache } from '@/lib/weatherCache';
 import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather';
 import { font, radius, spacing, fs } from '@/theme';
 
@@ -52,6 +53,19 @@ export default function SetupScreen() {
     if (history.length > 1) setHistory((h) => h.slice(0, -1));
     else if (!firstRun) router.back();
   };
+
+  // Telefonun geri tuşu da bir önceki adıma döner; ilk adımda varsayılan davranış
+  const steps = history.length;
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (steps < 2) return false;
+        setHistory((h) => h.slice(0, -1));
+        return true;
+      });
+      return () => sub.remove();
+    }, [steps]),
+  );
 
   const [system, setSystem] = useState<ShiftSystem | null>(null);
   const [dayIndex, setDayIndex] = useState(0);
@@ -105,12 +119,13 @@ export default function SetupScreen() {
     const weatherOn = weather && !offline;
     updateSettings({ onboardingDone: true, userName: name.trim(), weatherEnabled: weatherOn, offlineMode: offline });
     if (weatherOn) refreshWeatherNow();
-    router.replace('/');
+    else clearWeatherCache().catch(() => undefined);
+    router.dismissTo('/');
   };
 
   const skip = () => {
     updateSettings({ onboardingDone: true });
-    router.replace('/');
+    router.dismissTo('/');
   };
 
   const dayLabels = system ? cycleDayLabels(system.seq) : [];
@@ -280,7 +295,7 @@ export default function SetupScreen() {
                 subtitle={
                   offline
                     ? 'İnternet erişimi kapalıyken kullanılamaz'
-                    : 'Konumunuza göre durum kartında gösterilir; konum kaydedilmez'
+                    : 'Konumunuza göre durum kartında gösterilir; konum yalnızca telefonunuzda kalır'
                 }
                 value={weather && !offline}
                 onValueChange={(v) => void toggleWeather(v)}
@@ -423,6 +438,7 @@ function Detector({
   const [marks, setMarks] = useState<Record<DateKey, ShiftType>>({});
   const [weeks, setWeeks] = useState(4);
   const [show, setShow] = useState(false);
+  const noMesai = useAppStore().data.settings.weekend.noMesai;
 
   // Pazartesiden başlayan, bu haftanın pazarında biten ızgara
   const days = useMemo(() => {
@@ -430,7 +446,10 @@ function Detector({
     return Array.from({ length: weeks * 7 }, (_, i) => addDays(end, i - weeks * 7 + 1));
   }, [todayKey, weeks]);
   const count = Object.keys(marks).length;
-  const matches = useMemo(() => (show ? detectSystems(marks, todayKey) : []), [show, marks, todayKey]);
+  const matches = useMemo(
+    () => (show ? detectSystems(marks, todayKey, noMesai) : []),
+    [show, marks, todayKey, noMesai],
+  );
 
   const toggle = (d: DateKey) => {
     if (d > todayKey) return;

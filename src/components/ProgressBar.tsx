@@ -14,9 +14,11 @@ export function ProgressBar({
   height?: number;
 }) {
   const v = useSharedValue(0);
+  // Saniyede bir gelen, gözle görülmeyen farklar için animasyon başlatma (binde 5'lik adımlar)
+  const target = Math.round(Math.max(0, Math.min(1, value)) * 200) / 200;
   useEffect(() => {
-    v.set(withTiming(Math.max(0, Math.min(1, value)), { duration: 600 }));
-  }, [value, v]);
+    v.set(withTiming(target, { duration: 600 }));
+  }, [target, v]);
   const style = useAnimatedStyle(() => ({ width: `${v.get() * 100}%` }));
   return (
     <View style={[styles.track, { backgroundColor: track, height, borderRadius: height / 2 }]}>

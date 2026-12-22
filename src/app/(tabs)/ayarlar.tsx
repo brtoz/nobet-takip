@@ -1,13 +1,15 @@
-import { router } from 'expo-router';
-import React, { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { PressableScale } from '@/components/PressableScale';
 import { NavRow, SettingGroup, SwitchRow } from '@/components/SettingRow';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { openNotificationSettings } from '@/lib/deviceSettings';
 import { showAlert } from '@/lib/dialog';
+import { notificationPermissionGranted, requestPermission } from '@/lib/notifications';
 import { patternName } from '@/lib/systems';
 import { useAppStore } from '@/store/AppStore';
 import { refreshWeatherNow, requestWeatherPermission } from '@/hooks/useWeather';
@@ -44,6 +46,17 @@ export default function SettingsScreen() {
   };
 
   const n = s.notifications;
+  // Bildirimler açık görünse de telefonun izni kapalı olabilir
+  const [allowed, setAllowed] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS === 'web') return;
+      const check = () => void notificationPermissionGranted().then(setAllowed, () => undefined);
+      check();
+      const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+      return () => sub.remove();
+    }, []),
+  );
   // Döngüde kullanılan türlerin saatleri (döngü yoksa temel üçlü)
   const usedTypes = data.pattern
     ? SHIFT_TYPES.filter((t) => t !== 'ISTIRAHAT' && data.pattern?.sequence.includes(t))
@@ -102,10 +115,30 @@ export default function SettingsScreen() {
           icon="notifications-outline"
           iconColor="#F5C451"
           title="Bildirimler"
-          subtitle={Platform.OS === 'web' ? 'Yalnızca mobil cihazda' : n.enabled ? 'Açık' : 'Kapalı'}
+          subtitle={
+            Platform.OS === 'web'
+              ? 'Yalnızca mobil cihazda'
+              : !n.enabled
+                ? 'Kapalı'
+                : allowed
+                  ? 'Açık'
+                  : 'Telefon izni kapalı; hatırlatmalar gösterilmez'
+          }
           value={n.enabled}
-          onValueChange={(v) => updateSettings({ notifications: { ...n, enabled: v } })}
+          onValueChange={(v) => {
+            updateSettings({ notifications: { ...n, enabled: v } });
+            if (v && Platform.OS !== 'web') void requestPermission().then(setAllowed, () => undefined);
+          }}
         />
+        {n.enabled && !allowed && (
+          <NavRow
+            icon="lock-open-outline"
+            iconColor="#EF4444"
+            title="Bildirim iznini aç"
+            subtitle="Telefonun bildirim ayarlarını açar"
+            onPress={() => void openNotificationSettings().catch(() => undefined)}
+          />
+        )}
         <NavRow
           icon="alarm-outline"
           iconColor="#F5C451"
@@ -124,7 +157,7 @@ export default function SettingsScreen() {
           subtitle={
             s.offlineMode
               ? 'İnternet erişimi kapalıyken kullanılamaz'
-              : 'Konumunuza göre; konum cihazda saklanmaz, yaklaşık konum kullanılır'
+              : 'Yaklaşık konumunuza göre; konum yalnızca telefonunuzda kalır, kapatınca silinir'
           }
           value={s.weatherEnabled && !s.offlineMode}
           onValueChange={(v) => void toggleWeather(v)}

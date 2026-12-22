@@ -96,3 +96,24 @@ describe('sistemimi bul', () => {
     expect(detectSystems({}, TODAY)).toEqual([]);
   });
 });
+
+describe('hafta sonu mesai kuralıyla sistem bulma', () => {
+  test('hafta sonuna denk gelen mesai istirahat işaretlense de N-İ-M bulunur', () => {
+    // 2026-12-19 cumartesi = mesai günü (istirahat sayılır)
+    const marks = {
+      '2026-12-17': 'NOBET',
+      '2026-12-18': 'ISTIRAHAT',
+      '2026-12-19': 'ISTIRAHAT',
+      '2026-12-20': 'NOBET',
+      '2026-12-21': 'ISTIRAHAT',
+      '2026-12-22': 'MESAI',
+    } as const;
+    const seq = (m: ReturnType<typeof detectSystems>) => m[0]?.system.seq.join('-');
+    expect(detectSystems(marks, '2026-12-22')).toEqual([]);
+    expect(seq(detectSystems(marks, '2026-12-22', true))).toBe('NOBET-ISTIRAHAT-MESAI');
+  });
+  test('birebir uyan sistem önce gelir', () => {
+    const marks = { '2026-12-17': 'NOBET', '2026-12-18': 'ISTIRAHAT', '2026-12-19': 'ISTIRAHAT' } as const;
+    expect(detectSystems(marks, '2026-12-19', true)[0].system.seq.join('-')).toBe('NOBET-ISTIRAHAT-ISTIRAHAT');
+  });
+});

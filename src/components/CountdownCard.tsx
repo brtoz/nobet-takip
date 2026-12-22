@@ -3,8 +3,8 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ShiftOccurrence, ShiftType } from '@/types';
 import { formatClock, formatDayLabel, formatShortDate, splitDuration } from '@/lib/date';
-import { useTheme } from '@/hooks/useTheme';
-import { font, radius, shadow, shiftColors, spacing, fs } from '@/theme';
+import { useShiftColors, useTheme } from '@/hooks/useTheme';
+import { font, radius, shadow, spacing, fs } from '@/theme';
 import { PressableScale } from './PressableScale';
 import { ShiftIcon } from './ShiftIcon';
 
@@ -20,7 +20,7 @@ interface Props {
 /** Bir görev türü için gün/saat/dakika/saniye kutulu geri sayım. */
 export function CountdownCard({ type, next, active, now, todayKey, onPress }: Props) {
   const c = useTheme();
-  const p = shiftColors[type];
+  const p = useShiftColors()[type];
   const parts = next ? splitDuration(next.start.getTime() - now.getTime()) : null;
   const boxes: [number, string][] = parts
     ? [

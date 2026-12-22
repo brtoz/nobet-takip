@@ -208,3 +208,16 @@ describe('seçim ekranındaki görev türleri', () => {
     expect(shiftTypesFor(base, 'GUNDUZ')).toEqual(['NOBET', 'GUNDUZ', 'MESAI', 'ISTIRAHAT']);
   });
 });
+
+describe('hafta sonu nöbeti sonrası istirahat', () => {
+  test('istirahat 09:00da biten nöbetten sonra başlar', () => {
+    const d = createDefaultData();
+    d.pattern = { enabled: true, startDate: '2026-12-19', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] }; // cumartesi
+    const list = occurrencesInRange(d, '2026-12-19', 2);
+    expect(list[1].startTime).toBe('09:00');
+    expect(currentOccurrence(list, new Date(2026, 11, 20, 8, 30))?.type).toBe('NOBET');
+    expect(currentOccurrence(list, new Date(2026, 11, 20, 9, 0))?.type).toBe('ISTIRAHAT');
+    // Hafta içi değişmez
+    expect(occurrencesInRange(d, '2026-12-22', 2)[1].startTime).toBe('08:00');
+  });
+});

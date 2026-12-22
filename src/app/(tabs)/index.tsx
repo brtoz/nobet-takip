@@ -14,7 +14,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { StatsGrid } from '@/components/StatsGrid';
 import { StatusCard } from '@/components/StatusCard';
 import { UpcomingList } from '@/components/UpcomingList';
-import { addDays, formatShortDate, MONTHS_TR, toDateKey } from '@/lib/date';
+import { addDays, formatShortDate, fromDateKey, MONTHS_TR, toDateKey } from '@/lib/date';
 import { monthStats, occurrenceFor } from '@/lib/schedule';
 import { confirmAction } from '@/lib/dialog';
 import { useAppStore } from '@/store/AppStore';
@@ -32,6 +32,18 @@ export default function CalendarScreen() {
 
   const [view, setView] = useState(() => ({ year: now.getFullYear(), month0: now.getMonth() }));
   const [selected, setSelected] = useState<DateKey>(todayKey);
+
+  // Uygulama gece açık kaldıysa seçim yeni güne geçer (kullanıcı başka bir gün seçmediyse)
+  const [lastToday, setLastToday] = useState(todayKey);
+  if (lastToday !== todayKey) {
+    setLastToday(todayKey);
+    if (selected === lastToday) {
+      setSelected(todayKey);
+      const old = fromDateKey(lastToday);
+      if (view.year === old.getFullYear() && view.month0 === old.getMonth())
+        setView({ year: now.getFullYear(), month0: now.getMonth() });
+    }
+  }
 
   const upcoming = useMemo(
     () =>

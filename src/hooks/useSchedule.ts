@@ -11,7 +11,7 @@ export function useOccurrenceWindow(todayKey: string): ShiftOccurrence[] {
   const { data } = useAppStore();
   return useMemo(
     () => occurrencesInRange(data, addDays(todayKey, -1), WINDOW_DAYS),
-    [data.overrides, data.pattern, data.settings.shiftTimes, todayKey], // eslint-disable-line react-hooks/exhaustive-deps
+    [data.overrides, data.pattern, data.settings.shiftTimes, data.settings.weekend, todayKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 }
 

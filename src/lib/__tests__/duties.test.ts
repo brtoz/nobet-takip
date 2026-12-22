@@ -69,3 +69,14 @@ describe('görev mesajı ayrıştırma', () => {
     expect(isDuplicate([], p)).toBe(false);
   });
 });
+
+describe('hatalı bitiş tarihi', () => {
+  test('yazılan bitiş başlangıçtan önceyse saatine göre düzeltilir', () => {
+    const at = (t: string) => {
+      const r = findRange(t)!;
+      return [toLocalIso(r.start), toLocalIso(r.end)];
+    };
+    expect(at('2026-12-31 22:00 / 2026-01-01 02:00')).toEqual(['2026-12-31T22:00', '2027-01-01T02:00']);
+    expect(at('2026-12-25 10:00 / 2026-12-22 12:00')).toEqual(['2026-12-25T10:00', '2026-12-25T12:00']);
+  });
+});

@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.14',
+    date: 'Aralık 2026',
+    notes: [
+      'Puantaj sayacı (Sayaçlar): biten devriye ve YKN günleri ayın 15’inden 14’üne kadar sayılır, en fazla 20; − / + ile düzeltilebilir',
+      'Bildirimler telefonu daha az yorar: yalnızca değişen alarmlar yeniden kurulur, canlı bildirim gereksiz yere yenilenmez',
+      'Canlı bildirim artık bitiş saatini ve yüzdeyi gösterir; saniye saniye geri sayım Hatırlatma ayarları’ndan açılabilir',
+      'Kaydırıp kapatılan canlı bildirim aynı görevde yeniden çıkmaz',
+      'Uygulama uzun süre açılmasa da hatırlatmalar devam eder; telefon yeniden başlarsa ertelenen ve kaçan hatırlatmalar kaybolmaz',
+      'Hafta sonu kuralı değişince hatırlatmalar ve sayaçlar hemen güncellenir; istirahat, hafta sonu nöbeti bitmeden başlamaz',
+      'Bildirim izni sonradan verilince hatırlatmalar hemen çalışır; izin kapalıysa Ayarlar’da gösterilir',
+      'Kurulumda geri tuşu bir önceki adıma döner; “Sistemimi bul” hafta sonu istirahatlerini tanır',
+    ],
+  },
+  {
     version: '1.0.13',
     date: 'Aralık 2026',
     notes: ['Açılıştaki logo kaldırıldı; uygulama düz koyu zeminden doğrudan açılır'],

@@ -129,9 +129,7 @@ export function StatusCard({ onPressNext }: { onPressNext?: (o: ShiftOccurrence)
             </View>
             <View style={styles.countBox}>
               <Text style={[font.caption, styles.dim, { fontSize: fs(9) }]}>KALAN SÜRE</Text>
-              <Text style={[styles.countdown, font.mono]} accessibilityLiveRegion="polite">
-                {formatCountdown(next.start.getTime() - now.getTime())}
-              </Text>
+              <Text style={[styles.countdown, font.mono]}>{formatCountdown(next.start.getTime() - now.getTime())}</Text>
             </View>
           </PressableScale>
         ) : (
