@@ -4,7 +4,7 @@
     "slug": "nobet-takip",
     "owner": "brtoz",
     "scheme": "nobettakip",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -13,12 +13,12 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.nobettakip.app",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Hava durumunu göstermek için yaklaşık konumunuz kullanılır; konum kaydedilmez."
+        "NSLocationWhenInUseUsageDescription": "Hava durumunu göstermek için yaklaşık konumunuz kullanılır; konum yalnızca telefonunuzda kalır."
       }
     },
     "android": {
       "package": "com.nobettakip.app",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "backgroundColor": "#03032A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -75,7 +75,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Hava durumunu göstermek için yaklaşık konumunuz kullanılır; konum kaydedilmez.",
+          "locationWhenInUsePermission": "Hava durumunu göstermek için yaklaşık konumunuz kullanılır; konum yalnızca telefonunuzda kalır.",
           "isAndroidBackgroundLocationEnabled": false,
           "isIosBackgroundLocationEnabled": false
         }

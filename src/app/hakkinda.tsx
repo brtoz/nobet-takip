@@ -30,7 +30,7 @@ const PRIVACY: [Icon, string][] = [
   ['document-lock-outline', 'Görev mesajlarından yalnızca tür ve saat kaydedilir; isim, birlik, plaka saklanmaz.'],
   [
     'location-outline',
-    'Hava durumu açıksa yaklaşık konum (≈1 km) hava servisine (Open-Meteo) ve ilçe adı için telefonun konum servisine gönderilir; kaydedilmez.',
+    'Hava durumu açıksa yaklaşık konum (≈1 km) hava servisine (Open-Meteo) ve ilçe adı için telefonun konum servisine gönderilir. Son yaklaşık konum yalnızca bu telefonda tutulur, hava kapatılınca silinir.',
   ],
   ['person-remove-outline', 'Hesap, reklam ve kullanım takibi yoktur; geliştiriciye hiçbir veri iletilmez.'],
   [
@@ -41,7 +41,7 @@ const PRIVACY: [Icon, string][] = [
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.13';
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.14';
   const [latest, ...older] = CHANGELOG;
 
   return (

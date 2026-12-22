@@ -53,8 +53,9 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu. Konum kapalıysa pencere açılmaz, kartta küçük bir not görünür.
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
 - **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir. Yalnızca tür ve saat saklanır.
+- **Puantaj:** Biten devriye ve YKN görevleri tazminat için gün gün sayılır: bir gün en fazla 1, dönem başına (ayın 15'inden sonraki ayın 14'üne) en fazla 20. − / + ile düzeltilebilir, önceki üç dönem görünür. Kişisel takip içindir; resmî puantaj esastır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
-- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Görev sürerken bildirim alanında kalan süreyi ve ilerleme çubuğunu gösteren canlı bildirim durur; Android 16+ cihazlarda ayrıca üst çubukta görünür.
+- **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Görev sürerken bildirim alanında bitiş saatini ve ilerlemeyi gösteren canlı bildirim durur (istenirse saniyelik geri sayımla); Android 16+ cihazlarda ayrıca üst çubukta görünür.
 - **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
 - **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
 - **Çevrimdışı kullanım:** “İnternet erişimini kapat” seçeneği (Ayarlar ve ilk kurulum) açıkken uygulama internete hiç bağlanmaz ve konumu açmanızı istemez; hava durumu dışındaki her şey aynen çalışır.
@@ -101,6 +102,7 @@ src/
 │   ├── validate.ts          # Şema doğrulama ve sürüm geçişi
 │   ├── storage.ts           # AsyncStorage
 │   ├── duties.ts            # Görev mesajı çözümleme (tür + tarih/saat)
+│   ├── puantaj.ts           # Puantaj dönemi ve sayımı
 │   ├── liveShift.ts         # Canlı bildirim listesi
 │   ├── changelog.ts         # Sürüm notları
 │   ├── notifications.ts     # Bildirim planlama, örnek bildirim, zaman testi
@@ -123,7 +125,7 @@ Tüm veri tek bir sürümlü JSON belgesidir (`AppData`, `schemaVersion: 1`). He
 
 - Saniyelik sayaç yalnızca ilgili kartı yeniden çizer; ekran odakta değilken veya uygulama arka plandayken durur.
 - Takvim ve istatistikler `useMemo` ile önbelleğe alınır, gün değişince yeniden hesaplanır.
-- Bildirimler veri değiştiğinde toplu (debounce) olarak, önümüzdeki 21 gün için en fazla 60 adet planlanır.
+- Bildirimler veri değiştiğinde önümüzdeki 120 gün için planlanır; aynı anda yalnızca en yakın 40 alarm kurulur, alarmlar çaldıkça sıradakiler eklenir ve yalnızca değişen alarmlara dokunulur.
 - Açılışta logo ya da giriş animasyonu yoktur; uygulama temanın koyu zemininden doğrudan açılır.
 
 ## Gizlilik ve kişisel veriler (KVKK)
@@ -143,7 +145,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 | --- | --- | --- |
 | Takma ad (isteğe bağlı) | Karşılama mesajı | Sicil girmeyin. |
 | Vardiya düzeni, görev tarih ve saatleri | Takvim, sayaçlar, hatırlatmalar | Yalnızca görev türü ve saat. |
-| Görev mesajından çıkarılan görevler | Sayaçlar | Yalnızca tür (nizamiye, devriye, YKN, görev) ve tarih/saat saklanır. İsim, birlik, telsiz kodu, plaka ve güzergâh **kaydedilmez**; yapıştırılan metin ekrandan çıkınca silinir. |
+| Görev mesajından çıkarılan görevler | Sayaçlar, puantaj | 13 ay saklanır. Yalnızca tür (nizamiye, devriye, YKN, görev) ve tarih/saat saklanır. İsim, birlik, telsiz kodu, plaka ve güzergâh **kaydedilmez**; yapıştırılan metin ekrandan çıkınca silinir. |
 | Özel hatırlatmalar | Bildirim | Yazdığınız başlık. |
 | Son hava durumu ve ~1 km'ye yuvarlanmış konum (hava açıksa) | Widget ve bildirimlerdeki hava bilgisi | Hava durumu kapatılınca silinir. |
 
@@ -156,7 +158,7 @@ Uygulamada veri dışa aktarma özelliği yoktur; veriler telefondan dışarı �
 | [Open-Meteo](https://open-meteo.com/) (yurt dışı, ücretsiz hava servisi) | ~1 km'ye yuvarlanmış enlem/boylam ve her internet isteğinde olduğu gibi IP adresiniz | Anlık hava ve saatlik tahmin |
 | Telefonunuzun konum adı servisi (Android'de genellikle Google Play Hizmetleri) | ~1 km'ye yuvarlanmış enlem/boylam | Bulunduğunuz ilçenin adını göstermek |
 
-Konum uygulama tarafından **kaydedilmez ve geliştiriciye gönderilmez**. Yalnızca yaklaşık konum izni istenir; hassas konum ve arka planda konum izinleri uygulamada engellenmiştir. Bu aktarımları istemiyorsanız hava durumunu kapalı tutun ya da _Ayarlar → İnternet erişimini kapat_ seçeneğini açın: uygulama internete hiç bağlanmaz ve konumu açmanızı istemez. Diğer tüm özellikler internetsiz çalışır.
+Konum **geliştiriciye gönderilmez**; ~1 km'ye yuvarlanmış son konum widget ve bildirimler için yalnızca telefonda tutulur ve hava durumu kapatılınca silinir. Yalnızca yaklaşık konum izni istenir; hassas konum ve arka planda konum izinleri uygulamada engellenmiştir. Bu aktarımları istemiyorsanız hava durumunu kapalı tutun ya da _Ayarlar → İnternet erişimini kapat_ seçeneğini açın: uygulama internete hiç bağlanmaz ve konumu açmanızı istemez. Diğer tüm özellikler internetsiz çalışır.
 
 ### İzinler
 
