@@ -115,7 +115,7 @@ src/
 modules/canli-gorev/         # Yerel Android modülü: hatırlatma alarmları, canlı güncelleme bildirimi
 plugins/withReleaseSigning.js # Yayın APK'sını kalıcı anahtarla imzalayan config plugin
 scripts/release-notes.mjs    # Release açıklamasını changelog'dan üretir
-.github/workflows/release.yml # Etiketle otomatik APK derleme ve yayın
+.github/workflows/release.yml # Yeni sürüm main dalına gelince otomatik APK derleme ve yayın
 ```
 
 ### Veri modeli

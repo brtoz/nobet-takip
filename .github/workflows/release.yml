@@ -1,6 +1,8 @@
 # APK'yı derler, kalıcı anahtarla imzalar ve GitHub release olarak yayınlar.
 #
 # Tetikleme:
+#   - main dalına app.json'da yeni bir sürüm numarası gönderildiğinde kendiliğinden
+#     (o sürüm zaten yayınlandıysa hiçbir şey yapmaz)
 #   - "v1.2.3" biçiminde bir etiket gönderildiğinde (git push origin v1.2.3)
 #   - ya da Actions sekmesinden elle ("Run workflow"), sürüm numarası girilerek
 #
@@ -11,7 +13,10 @@ name: APK yayınla
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
+    # Etiket gönderimlerinde paths dikkate alınmaz
+    paths: ['app.json', '.github/workflows/release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -31,17 +36,39 @@ env:
   BUILD_TOOLS: '37.0.0'
 
 jobs:
+  kontrol:
+    name: Yeni sürüm var mı
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      publish: ${{ steps.ver.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sürümü belirle
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then V="$INPUT"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then V="${GITHUB_REF_NAME#v}"
+          else V=$(jq -r .expo.version app.json); fi
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::Geçersiz sürüm: $V"; exit 1; fi
+          # Yalnızca "bulunamadı" yanıtı yeni sürüm sayılır; başka bir hatada yayınlama
+          if OUT=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq .tag_name 2>&1); then PUBLISH=false
+          elif grep -q "HTTP 404" <<< "$OUT"; then PUBLISH=true
+          else echo "::error::Sürümler okunamadı: $OUT"; exit 1; fi
+          if [ "$PUBLISH" = false ]; then echo "::notice::v$V zaten yayınlanmış; yapılacak iş yok"; fi
+          { echo "version=$V"; echo "tag=v$V"; echo "publish=$PUBLISH"; } >> "$GITHUB_OUTPUT"
+
   apk:
+    needs: kontrol
+    if: needs.kontrol.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Sürümü belirle
-        id: ver
-        run: |
-          if [ "${{ github.event_name }}" = "push" ]; then V="${GITHUB_REF_NAME#v}"; else V="${{ inputs.version }}"; fi
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "tag=v$V" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -92,7 +119,7 @@ jobs:
           npx jest --ci
 
       - name: Sürüm notlarını hazırla (sürüm tutarlılığı da denetlenir)
-        run: node --experimental-strip-types scripts/release-notes.mjs "${{ steps.ver.outputs.version }}" > /dev/null
+        run: node --experimental-strip-types scripts/release-notes.mjs "${{ needs.kontrol.outputs.version }}" > /dev/null
 
       - name: Android projesini üret
         run: npx expo prebuild --platform android --no-install
@@ -128,7 +155,7 @@ jobs:
           CERT=$("$SIGNER" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
           if [ "$CERT" != "$CERT_SHA256" ]; then echo "::error::Beklenmeyen imza sertifikası: $CERT"; exit 1; fi
           NAME=$("$ANDROID_HOME/build-tools/${BUILD_TOOLS}/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          if [ "$NAME" != "${{ steps.ver.outputs.version }}" ]; then echo "::error::APK sürümü $NAME, beklenen ${{ steps.ver.outputs.version }}"; exit 1; fi
+          if [ "$NAME" != "${{ needs.kontrol.outputs.version }}" ]; then echo "::error::APK sürümü $NAME, beklenen ${{ needs.kontrol.outputs.version }}"; exit 1; fi
           cp "$APK" nobet-takip.apk
           echo "sha=$(sha256sum nobet-takip.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "cert=$(echo "$CERT" | sed 's/../&:/g; s/:$//' | tr a-f A-F)" >> "$GITHUB_OUTPUT"
@@ -138,10 +165,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node --experimental-strip-types scripts/release-notes.mjs \
-            "${{ steps.ver.outputs.version }}" "${{ steps.apk.outputs.sha }}" "${{ steps.apk.outputs.cert }}" > notes.md
-          gh release create "${{ steps.ver.outputs.tag }}" nobet-takip.apk \
+            "${{ needs.kontrol.outputs.version }}" "${{ steps.apk.outputs.sha }}" "${{ steps.apk.outputs.cert }}" > notes.md
+          gh release create "${{ needs.kontrol.outputs.tag }}" nobet-takip.apk \
             --target "${{ github.sha }}" \
-            --title "Nöbet Takip ${{ steps.ver.outputs.version }}" \
+            --title "Nöbet Takip ${{ needs.kontrol.outputs.version }}" \
             --notes-file notes.md \
             --latest
 
