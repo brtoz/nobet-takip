@@ -36,7 +36,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
   </tr>
   <tr>
     <td align="center"><img src="docs/ekran/ayarlar.png" width="250" alt="Ayarlar"><br><sub>Ayarlar</sub></td>
-    <td align="center"><img src="docs/ekran/pencere.png" width="250" alt="Uyarı penceresi"><br><sub>Uyarı penceresi</sub></td>
+    <td align="center"><img src="docs/ekran/puantaj.png" width="250" alt="Puantaj sayacı"><br><sub>Puantaj ve vardiya sayaçları</sub></td>
     <td align="center"><img src="assets/widget-preview.png" width="250" alt="Ana ekran widget'ı"><br><sub>Ana ekran widget'ı</sub></td>
   </tr>
 </table>
@@ -56,6 +56,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Puantaj:** Biten devriye ve YKN görevleri tazminat için gün gün sayılır: bir gün en fazla 1, dönem başına (ayın 15'inden sonraki ayın 14'üne) en fazla 20. − / + ile düzeltilebilir, önceki üç dönem görünür. Kişisel takip içindir; resmî puantaj esastır.
 - **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
 - **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Görev sürerken bildirim alanında bitiş saatini ve ilerlemeyi gösteren canlı bildirim durur (istenirse saniyelik geri sayımla); Android 16+ cihazlarda ayrıca üst çubukta görünür.
+- **Kesintisiz hatırlatma:** Uygulama uzun süre açılmasa da hatırlatmalar 120 gün ileriye kadar sürer. Telefon yeniden başlarsa alarmlar ve ertelenen hatırlatmalar geri kurulur; kapalıyken kaçanlar son 30 dakika içindeyse gösterilir.
 - **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
 - **Zamanında teslim kurulumu:** İlk açılışta bildirim izni, alarm izni, pil kısıtlaması ve otomatik başlatma (Xiaomi vb.) adım adım ayarlanır.
 - **Çevrimdışı kullanım:** “İnternet erişimini kapat” seçeneği (Ayarlar ve ilk kurulum) açıkken uygulama internete hiç bağlanmaz ve konumu açmanızı istemez; hava durumu dışındaki her şey aynen çalışır.
