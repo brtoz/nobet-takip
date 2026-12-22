@@ -1,0 +1,58 @@
+import { describe, expect, test } from '@jest/globals';
+import type { Duty, DutyKind } from '@/types';
+import { nextAdjust, previousPeriod, puantajFor, puantajPeriod } from '../puantaj';
+
+let n = 0;
+const duty = (kind: DutyKind, start: string, end: string): Duty => ({ id: `d${n++}`, kind, start, end, createdAt: '' });
+const P = puantajPeriod('2026-12-20');
+const NOW = new Date(2026, 11, 22, 12, 0);
+
+describe('puantaj', () => {
+  test('dönem ayın 15inden sonraki ayın 14üne kadar', () => {
+    expect(P).toEqual({ start: '2026-12-15', end: '2027-01-14' });
+    expect(puantajPeriod('2026-12-15').start).toBe('2026-12-15');
+    expect(puantajPeriod('2026-12-14')).toEqual({ start: '2026-11-15', end: '2026-12-14' });
+    expect(puantajPeriod('2027-01-14')).toEqual(P);
+    expect(previousPeriod(P)).toEqual({ start: '2026-11-15', end: '2026-12-14' });
+    expect(puantajPeriod('2027-03-01')).toEqual({ start: '2027-02-15', end: '2027-03-14' });
+  });
+
+  test('biten devriye ve YKN sayılır, aynı gün bir kez', () => {
+    const duties = [
+      duty('DEVRIYE', '2026-12-16T10:00', '2026-12-16T12:00'),
+      duty('YKN', '2026-12-16T15:00', '2026-12-16T17:00'),
+      duty('YKN', '2026-12-18T22:00', '2026-12-19T02:00'), // başladığı güne yazılır
+      duty('NIZAMIYE', '2026-12-17T10:00', '2026-12-17T12:00'),
+      duty('DIGER', '2026-12-20T10:00', '2026-12-20T12:00'),
+      duty('DEVRIYE', '2026-12-14T10:00', '2026-12-14T12:00'), // önceki dönem
+      duty('DEVRIYE', '2026-12-22T11:00', '2026-12-22T13:00'), // sürüyor
+      duty('YKN', '2026-12-25T11:00', '2026-12-25T13:00'), // planlı
+    ];
+    const p = puantajFor({ duties, puantajAdjust: {} }, P, NOW);
+    expect(p).toMatchObject({ count: 2, auto: 2, projected: 4, byKind: { DEVRIYE: 1, YKN: 2 } });
+    expect(puantajFor({ duties, puantajAdjust: {} }, previousPeriod(P), NOW).count).toBe(1);
+  });
+
+  test('dönem sınırını geçen gece görevi başladığı döneme yazılır', () => {
+    const duties = [duty('YKN', '2026-12-14T22:00', '2026-12-15T02:00')];
+    expect(puantajFor({ duties, puantajAdjust: {} }, P, NOW).count).toBe(0);
+    expect(puantajFor({ duties, puantajAdjust: {} }, previousPeriod(P), NOW).count).toBe(1);
+  });
+
+  test('en fazla 20; elle düzeltme sınırda da görünen sayıyı bir değiştirir', () => {
+    const p2 = puantajPeriod('2026-10-20');
+    const duties = Array.from({ length: 24 }, (_, i) => {
+      const d = `2026-10-${String(i + 15).padStart(2, '0')}`;
+      return i < 17 ? duty('YKN', `${d}T10:00`, `${d}T12:00`) : null;
+    }).filter((d): d is Duty => d !== null);
+    for (let i = 1; i <= 6; i++) duties.push(duty('DEVRIYE', `2026-11-0${i}T10:00`, `2026-11-0${i}T12:00`));
+    const p = puantajFor({ duties, puantajAdjust: {} }, p2, NOW);
+    expect(p).toMatchObject({ auto: 23, count: 20 });
+    expect(nextAdjust(p, 1)).toBeNull();
+    const adj = nextAdjust(p, -1)!;
+    expect(puantajFor({ duties, puantajAdjust: { [p2.start]: adj } }, p2, NOW).count).toBe(19);
+    const empty = puantajFor({ duties: [], puantajAdjust: {} }, P, NOW);
+    expect(nextAdjust(empty, -1)).toBeNull();
+    expect(nextAdjust(empty, 1)).toBe(1);
+  });
+});

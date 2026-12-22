@@ -3,23 +3,24 @@ import { Stack } from 'expo-router/stack';
 import * as ScreenCapture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import {
   configureNotificationHandler,
   ensureChannel,
   notificationsSupported,
   requestPermission,
 } from '@/lib/notifications';
+import { Button } from '@/components/Button';
 import { DialogHost } from '@/components/DialogHost';
 import { AppStoreProvider, useAppStore } from '@/store/AppStore';
 import { useTheme } from '@/hooks/useTheme';
-import { brand } from '@/theme';
+import { brand, font, spacing } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined); // splash zaten gizlenmişse önemsiz
 configureNotificationHandler();
 
 function RootNavigator() {
-  const { ready, data } = useAppStore();
+  const { ready, loadFailed, retryLoad, data } = useAppStore();
   const c = useTheme();
 
   useEffect(() => {
@@ -52,6 +53,23 @@ function RootNavigator() {
     };
   }, [c.background, c.dark]);
 
+  useEffect(() => {
+    if (loadFailed) SplashScreen.hideAsync().catch(() => undefined);
+  }, [loadFailed]);
+
+  if (!ready && loadFailed) {
+    return (
+      <View style={[styles.failed, { backgroundColor: c.background }]}>
+        <Text style={[font.heading, { color: c.text, textAlign: 'center' }]}>Kayıtlı veriler okunamadı</Text>
+        <Text style={[font.small, { color: c.textMuted, textAlign: 'center' }]}>
+          Verileriniz silinmedi. Telefonda boş alan olduğundan emin olup yeniden deneyin; olmazsa telefonu yeniden
+          başlatın.
+        </Text>
+        <Text style={[font.small, { color: c.textFaint, textAlign: 'center' }]}>{loadFailed}</Text>
+        <Button title="Yeniden dene" icon="refresh" onPress={retryLoad} />
+      </View>
+    );
+  }
   if (!ready) return null;
 
   return (
@@ -73,6 +91,10 @@ function RootNavigator() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  failed: { flex: 1, justifyContent: 'center', gap: spacing.lg, padding: spacing.xxl },
+});
 
 export default function RootLayout() {
   return (

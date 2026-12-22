@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AppData } from '@/types';
 import { createDefaultData } from './defaults';
 import { normalizeAppData } from './validate';
+import { clearWeatherCache } from './weatherCache';
 
 export const STORAGE_KEY = '@nobet-takip/data';
 const KEY = STORAGE_KEY;
@@ -35,4 +36,5 @@ export async function saveData(data: AppData): Promise<void> {
 
 export async function clearData(): Promise<void> {
   await AsyncStorage.multiRemove([KEY, BACKUP_KEY]);
+  await clearWeatherCache();
 }

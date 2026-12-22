@@ -7,6 +7,7 @@ import { Card } from '@/components/Card';
 import { CountdownCard } from '@/components/CountdownCard';
 import { DutySection } from '@/components/DutySection';
 import { PressableScale } from '@/components/PressableScale';
+import { PuantajCard } from '@/components/PuantajCard';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -66,6 +67,8 @@ export default function CountersScreen() {
       )}
 
       <DutySection now={now} />
+
+      <PuantajCard minute={Math.floor(now.getTime() / 60_000)} />
 
       <SectionHeader title="Vardiya Sayaçları" />
       {shiftTypesFor(data).map((t, i) => (

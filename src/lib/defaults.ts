@@ -23,6 +23,7 @@ export const defaultSettings: Settings = {
     dutyMinutes: 30,
     exactDelivery: true,
     liveNotification: true,
+    liveSeconds: false,
     style: 'standart',
     nobetStyle: 'standart',
     snoozeMinutes: 10,
@@ -44,6 +45,7 @@ export function createDefaultData(): AppData {
     pattern: null,
     reminders: [],
     duties: [],
+    puantajAdjust: {},
     updatedAt: new Date().toISOString(),
   };
 }

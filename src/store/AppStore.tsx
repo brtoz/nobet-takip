@@ -26,6 +26,7 @@ type Action =
   | { type: 'deleteReminder'; id: string }
   | { type: 'addDuties'; duties: Duty[] }
   | { type: 'deleteDuty'; id: string }
+  | { type: 'setPuantajAdjust'; period: DateKey; value: number }
   | { type: 'replace'; data: AppData };
 
 function touch(data: AppData): AppData {
@@ -87,8 +88,8 @@ function reducer(state: AppData, action: Action): AppData {
     case 'deleteReminder':
       return touch({ ...state, reminders: state.reminders.filter((r) => r.id !== action.id) });
     case 'addDuties': {
-      // Aynı tür ve saatteki görev tekrar eklenmez; 90 günden eski görevler temizlenir
-      const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 16);
+      // Aynı tür ve saatteki görev tekrar eklenmez; 13 aydan eski görevler temizlenir (puantaj geçmişi için)
+      const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 16);
       const key = (d: Duty) => `${d.kind}|${d.start}|${d.end}`;
       const seen = new Set(state.duties.map(key));
       const fresh = action.duties.filter((d) => !seen.has(key(d)));
@@ -99,6 +100,12 @@ function reducer(state: AppData, action: Action): AppData {
     }
     case 'deleteDuty':
       return touch({ ...state, duties: state.duties.filter((d) => d.id !== action.id) });
+    case 'setPuantajAdjust': {
+      const puantajAdjust = { ...state.puantajAdjust };
+      if (action.value === 0) delete puantajAdjust[action.period];
+      else puantajAdjust[action.period] = action.value;
+      return touch({ ...state, puantajAdjust });
+    }
     default:
       return state;
   }
@@ -107,6 +114,9 @@ function reducer(state: AppData, action: Action): AppData {
 export interface AppStore {
   data: AppData;
   ready: boolean;
+  /** Kayıtlı veri okunamadı: hiçbir şey kaydedilmez, eski veri korunur */
+  loadFailed: string | null;
+  retryLoad: () => void;
   setShift: (date: DateKey, input: ShiftInput) => void;
   setShiftRange: (dates: DateKey[], input: ShiftInput) => void;
   deleteShift: (date: DateKey) => void;
@@ -118,6 +128,8 @@ export interface AppStore {
   deleteReminder: (id: string) => void;
   addDuties: (duties: Duty[]) => void;
   deleteDuty: (id: string) => void;
+  /** Puantaj döneminin elle düzeltmesini ayarlar (0: düzeltme yok). */
+  setPuantajAdjust: (period: DateKey, value: number) => void;
   replaceData: (data: AppData) => void;
   resetData: () => Promise<void>;
   /** Bildirimleri hemen yeniden planlar; planlanan adedi döner. */
@@ -135,6 +147,8 @@ function reportError(title: string, e: unknown) {
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [data, dispatch] = useReducer(reducer, undefined, createDefaultData);
   const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const dataRef = useRef(data);
   // Zamanlayıcı ve olay işleyicileri en güncel veriyi okusun diye
   useEffect(() => {
@@ -148,14 +162,20 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       .then(({ data: loaded, warning }) => {
         if (!alive) return;
         dispatch({ type: 'hydrate', data: loaded });
+        setLoadFailed(null);
+        setReady(true);
         if (warning) showAlert('Veri uyarısı', warning);
       })
-      .catch((e) => reportError('Veriler yüklenemedi', e))
-      .finally(() => alive && setReady(true));
+      .catch((e) => {
+        // Okuma geçici olarak başarısız olabilir: varsayılanları kaydedip gerçek veriyi ezme
+        console.error('[NöbetTakip] Veriler yüklenemedi:', e);
+        if (alive) setLoadFailed(e instanceof Error ? e.message : String(e));
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+  const retryLoad = useCallback(() => setAttempt((n) => n + 1), []);
 
   // Değişiklikleri kaydet (kısa gecikmeyle toplu yazım)
   useEffect(() => {
@@ -179,6 +199,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         data.settings.shiftTimes,
         data.settings.notifications,
         data.settings.weatherEnabled,
+        data.settings.weekend,
       ]),
     [
       data.overrides,
@@ -188,9 +209,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       data.settings.shiftTimes,
       data.settings.notifications,
       data.settings.weatherEnabled,
+      data.settings.weekend,
     ],
   );
   const lastScheduled = useRef(0);
+  const lastZone = useRef(new Date().getTimezoneOffset());
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
@@ -203,7 +226,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     const sub = AppState.addEventListener('change', (st) => {
-      if (st !== 'active' || Date.now() - lastScheduled.current < 3 * 60 * 60 * 1000) return;
+      const zone = new Date().getTimezoneOffset();
+      const moved = zone !== lastZone.current; // saat dilimi değişti: yerel saatler yeniden hesaplanmalı
+      if (st !== 'active' || (!moved && Date.now() - lastScheduled.current < 3 * 60 * 60 * 1000)) return;
+      lastZone.current = zone;
       lastScheduled.current = Date.now();
       rescheduleAll(dataRef.current).catch((e) => reportError('Bildirimler planlanamadı', e));
     });
@@ -228,6 +254,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const deleteReminder = useCallback((id: string) => dispatch({ type: 'deleteReminder', id }), []);
   const addDuties = useCallback((duties: Duty[]) => dispatch({ type: 'addDuties', duties }), []);
   const deleteDuty = useCallback((id: string) => dispatch({ type: 'deleteDuty', id }), []);
+  const setPuantajAdjust = useCallback(
+    (period: DateKey, value: number) => dispatch({ type: 'setPuantajAdjust', period, value }),
+    [],
+  );
   const replaceData = useCallback((next: AppData) => dispatch({ type: 'replace', data: touch(next) }), []);
   const resetData = useCallback(async () => {
     await clearData();
@@ -239,6 +269,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       data,
       ready,
+      loadFailed,
+      retryLoad,
       setShift,
       setShiftRange,
       deleteShift,
@@ -249,6 +281,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deleteReminder,
       addDuties,
       deleteDuty,
+      setPuantajAdjust,
       replaceData,
       resetData,
       rescheduleNow,
@@ -256,6 +289,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [
       data,
       ready,
+      loadFailed,
+      retryLoad,
       setShift,
       setShiftRange,
       deleteShift,
@@ -266,6 +301,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       deleteReminder,
       addDuties,
       deleteDuty,
+      setPuantajAdjust,
       replaceData,
       resetData,
       rescheduleNow,

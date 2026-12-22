@@ -66,6 +66,7 @@ function normalizeSettings(raw: unknown, hasSchedule: boolean): Settings {
       dutyMinutes: num(n.dutyMinutes, d.dutyMinutes, 0, 24 * 60),
       exactDelivery: bool(n.exactDelivery, d.exactDelivery),
       liveNotification: bool(n.liveNotification, d.liveNotification),
+      liveSeconds: bool(n.liveSeconds, d.liveSeconds),
       style: NOTIFICATION_STYLES.includes(n.style as NotificationStyle) ? (n.style as NotificationStyle) : d.style,
       nobetStyle: NOTIFICATION_STYLES.includes(n.nobetStyle as NotificationStyle)
         ? (n.nobetStyle as NotificationStyle)
@@ -141,7 +142,7 @@ function normalizeDuty(v: unknown): Duty | null {
 
 function normalizeReminder(v: unknown): CustomReminder | null {
   if (!isObj(v) || typeof v.at !== 'string' || Number.isNaN(Date.parse(v.at))) return null;
-  const title = str(v.title, '').trim();
+  const title = str(v.title, '', 80).trim();
   if (!title) return null;
   return {
     id: str(v.id, `r_${Date.parse(v.at)}`),
@@ -183,8 +184,15 @@ export function normalizeAppData(raw: unknown): AppData {
     ? raw.duties
         .map(normalizeDuty)
         .filter((d): d is Duty => d !== null)
-        .slice(-500)
+        .slice(-2000)
     : [];
+  const puantajAdjust: AppData['puantajAdjust'] = {};
+  if (isObj(raw.puantajAdjust)) {
+    for (const [k, v] of Object.entries(raw.puantajAdjust)) {
+      if (isValidDateKey(k) && typeof v === 'number' && Number.isInteger(v) && v !== 0 && Math.abs(v) <= 31)
+        puantajAdjust[k] = v;
+    }
+  }
   const pattern = normalizePattern(raw.pattern);
   const hasSchedule = pattern !== null || Object.keys(overrides).length > 0;
   return {
@@ -194,6 +202,7 @@ export function normalizeAppData(raw: unknown): AppData {
     pattern,
     reminders,
     duties,
+    puantajAdjust,
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
   };
 }

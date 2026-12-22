@@ -87,6 +87,8 @@ export interface NotificationSettings {
   exactDelivery: boolean;
   /** Devam eden görev için canlı bildirim (Android 16+: Canlı Güncelleme) */
   liveNotification: boolean;
+  /** Canlı bildirimde saniye saniye geri sayım (kapalıyken bitiş saati ve yüzde gösterilir) */
+  liveSeconds: boolean;
   /** Bildirim tarzı: standart ses, susturana kadar çalan alarm veya sessiz */
   style: NotificationStyle;
   /** Nöbet hatırlatmasının tarzı (ör. yalnızca nöbet alarm gibi çalsın) */
@@ -114,7 +116,7 @@ export interface Settings {
   onboardingDone: boolean;
   /** Android: "Bildirimler zamanında gelsin" kurulumu (pil, otomatik başlatma) gösterildi mi */
   deliverySetupDone: boolean;
-  /** Durum kartında konuma göre hava durumu gösterilsin mi (konum kaydedilmez) */
+  /** Durum kartında konuma göre hava durumu gösterilsin mi (yaklaşık konum yalnızca cihazda) */
   weatherEnabled: boolean;
   /** İnternet erişimi kapalı: uygulama hiçbir ağ isteği yapmaz, konum istemez; hava durumu kapalı kalır */
   offlineMode: boolean;
@@ -139,7 +141,9 @@ export interface AppData {
   pattern: RotationPattern | null;
   reminders: CustomReminder[];
   duties: Duty[];
-  /** Son değişiklik zamanı (ISO). Bulut senkronizasyonunda çakışma çözümü için. */
+  /** Puantaj dönemlerinde elle yapılan düzeltme: dönemin ilk günü → eklenen/çıkarılan sayı */
+  puantajAdjust: Record<DateKey, number>;
+  /** Son değişiklik zamanı (ISO). */
   updatedAt: string;
 }
 

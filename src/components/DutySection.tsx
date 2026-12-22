@@ -1,6 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Card } from '@/components/Card';
@@ -29,10 +29,16 @@ export function DutySection({ now }: { now: Date }) {
   const nowMs = now.getTime();
   const todayKey = toDateKey(now);
 
-  const timed: Timed[] = data.duties
-    .map((duty) => ({ duty, start: fromLocalIso(duty.start), end: fromLocalIso(duty.end) }))
-    .filter((t) => t.end.getTime() > nowMs)
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
+  // Geçmiş görevler puantaj için saklanır; saniyelik çizimde yalnızca bugünden sonrakiler işlenir
+  const recent = useMemo<Timed[]>(
+    () =>
+      data.duties
+        .filter((d) => d.end.slice(0, 10) >= todayKey)
+        .map((duty) => ({ duty, start: fromLocalIso(duty.start), end: fromLocalIso(duty.end) }))
+        .sort((a, b) => a.start.getTime() - b.start.getTime()),
+    [data.duties, todayKey],
+  );
+  const timed = recent.filter((t) => t.end.getTime() > nowMs);
   const ongoing = timed.filter((t) => t.start.getTime() <= nowMs);
   const upcoming = timed.filter((t) => t.start.getTime() > nowMs);
 

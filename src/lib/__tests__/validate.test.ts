@@ -97,4 +97,14 @@ describe('veri doğrulama', () => {
     const bad = normalizeAppData({ schemaVersion: 1, settings: { notifications: { snoozeMinutes: 7 } } });
     expect(bad.settings.notifications.snoozeMinutes).toBe(10);
   });
+
+  test('puantaj düzeltmesi ve uzun hatırlatma başlığı korunur', () => {
+    const d = normalizeAppData({
+      schemaVersion: 1,
+      puantajAdjust: { '2026-12-15': 2, bozuk: 3, '2026-11-15': 'x', '2026-10-15': 999 },
+      reminders: [{ id: 'r', title: 'a'.repeat(80), at: '2027-01-01T10:00:00.000Z', enabled: true }],
+    });
+    expect(d.puantajAdjust).toEqual({ '2026-12-15': 2 });
+    expect(d.reminders[0].title).toHaveLength(80);
+  });
 });
