@@ -90,8 +90,8 @@ export const PuantajCard = React.memo(function PuantajCard({ minute }: { minute:
           <Text style={[font.small, { color: c.textMuted }]}>Planlı görevlerle {cur.projected} olacak</Text>
         )}
         <Text style={[font.small, { color: c.textFaint }]}>
-          Eklediğiniz devriye ve YKN görevleri bitince sayılır; bir gün en fazla 1. Eksik ya da fazlaysa − / + ile
-          düzeltin.
+          Devriye ya da YKN bitince sayılır; bir günde ya da tek bir nöbette (gece ve ertesi sabah dahil) en fazla 1.
+          Eksik ya da fazlaysa − / + ile düzeltin.
         </Text>
       </View>
 

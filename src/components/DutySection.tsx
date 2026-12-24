@@ -1,8 +1,9 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { PressableScale } from '@/components/PressableScale';
@@ -13,7 +14,7 @@ import { fromLocalIso } from '@/lib/duties';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppStore } from '@/store/AppStore';
 import { dutyColors } from '@/theme/colors';
-import { DUTY_KINDS, type Duty } from '@/types';
+import type { Duty } from '@/types';
 import { font, radius, spacing, fs } from '@/theme';
 
 interface Timed {
@@ -22,7 +23,10 @@ interface Timed {
   end: Date;
 }
 
-/** Sayaçlar sekmesi: yapıştırılan görevler, kategoriye göre geri sayım */
+/** Başta gösterilen görev sayısı; kalanlar düğmeyle açılır */
+const COLLAPSED = 5;
+
+/** Sayaçlar sekmesi: yapıştırılan görevler, en yakından en uzağa geri sayım */
 export function DutySection({ now }: { now: Date }) {
   const c = useTheme();
   const { data, deleteDuty } = useAppStore();
@@ -41,6 +45,8 @@ export function DutySection({ now }: { now: Date }) {
   const timed = recent.filter((t) => t.end.getTime() > nowMs);
   const ongoing = timed.filter((t) => t.start.getTime() <= nowMs);
   const upcoming = timed.filter((t) => t.start.getTime() > nowMs);
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? upcoming : upcoming.slice(0, COLLAPSED);
 
   const remove = (t: Timed) =>
     confirmAction({
@@ -130,14 +136,12 @@ export function DutySection({ now }: { now: Date }) {
         );
       })}
 
-      {DUTY_KINDS.map((k) => {
-        const items = upcoming.filter((t) => t.duty.kind === k);
-        if (items.length === 0) return null;
-        const p = dutyColors[k];
-        const [first, ...rest] = items;
+      {/* Türüne bakılmadan en yakından en uzağa */}
+      {visible.map((t) => {
+        const p = dutyColors[t.duty.kind];
         return (
-          <Animated.View key={k} entering={FadeInDown} layout={LinearTransition}>
-            <Card style={{ gap: spacing.sm, paddingBottom: rest.length ? spacing.sm : undefined }}>
+          <Animated.View key={t.duty.id} entering={FadeInDown} exiting={FadeOut} layout={LinearTransition}>
+            <Card style={{ gap: spacing.sm }}>
               <View style={styles.row}>
                 <View style={[styles.icon, { backgroundColor: p.main }]}>
                   <MaterialCommunityIcons name={p.icon} size={20} color="#fff" />
@@ -152,7 +156,7 @@ export function DutySection({ now }: { now: Date }) {
                     {p.label}
                   </Text>
                   <Text style={[font.small, { color: c.textMuted }]} numberOfLines={2}>
-                    {when(first)}
+                    {when(t)}
                   </Text>
                 </View>
                 <IconButton
@@ -160,33 +164,25 @@ export function DutySection({ now }: { now: Date }) {
                   label="Görevi sil"
                   size={34}
                   color={c.textFaint}
-                  onPress={() => remove(first)}
+                  onPress={() => remove(t)}
                 />
               </View>
               <Text style={[styles.mid, { color: c.text }]} adjustsFontSizeToFit numberOfLines={1}>
-                {formatCountdown(first.start.getTime() - nowMs)}
+                {formatCountdown(t.start.getTime() - nowMs)}
               </Text>
-              {rest.slice(0, 4).map((t) => (
-                <Animated.View
-                  key={t.duty.id}
-                  exiting={FadeOut}
-                  layout={LinearTransition}
-                  style={[styles.sub, { borderTopColor: c.border }]}
-                >
-                  <View style={[styles.dot, { backgroundColor: p.main }]} />
-                  <Text style={[font.small, { color: c.textMuted, flex: 1 }]} numberOfLines={1}>
-                    {when(t)}
-                  </Text>
-                  <IconButton icon="close" label="Görevi sil" size={30} color={c.textFaint} onPress={() => remove(t)} />
-                </Animated.View>
-              ))}
-              {rest.length > 4 && (
-                <Text style={[font.small, { color: c.textFaint }]}>+{rest.length - 4} görev daha</Text>
-              )}
             </Card>
           </Animated.View>
         );
       })}
+
+      {upcoming.length > COLLAPSED && (
+        <Button
+          title={showAll ? 'Daha az göster' : `${upcoming.length - COLLAPSED} görev daha göster`}
+          icon={showAll ? 'chevron-up' : 'chevron-down'}
+          variant="secondary"
+          onPress={() => setShowAll((v) => !v)}
+        />
+      )}
     </View>
   );
 }
@@ -206,12 +202,4 @@ const styles = StyleSheet.create({
   icon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   big: { fontSize: fs(36), fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -1 },
   mid: { fontSize: fs(28), fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
-  sub: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 2,
-  },
-  dot: { width: 8, height: 8, borderRadius: 4 },
 });

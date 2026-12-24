@@ -1,9 +1,16 @@
 import { describe, expect, test } from '@jest/globals';
 import type { Duty, DutyKind } from '@/types';
-import { nextAdjust, previousPeriod, puantajFor, puantajPeriod } from '../puantaj';
+import { createDefaultData } from '../defaults';
+import { nextAdjust, previousPeriod, puantajFor, puantajPeriod, serviceDay } from '../puantaj';
 
 let n = 0;
 const duty = (kind: DutyKind, start: string, end: string): Duty => ({ id: `d${n++}`, kind, start, end, createdAt: '' });
+/** Vardiya düzeni olmayan veri: görevler kendi gününe yazılır */
+const src = (duties: Duty[], puantajAdjust: Record<string, number> = {}) => ({
+  ...createDefaultData(),
+  duties,
+  puantajAdjust,
+});
 const P = puantajPeriod('2026-12-20');
 const NOW = new Date(2026, 11, 22, 12, 0);
 
@@ -28,15 +35,15 @@ describe('puantaj', () => {
       duty('DEVRIYE', '2026-12-22T11:00', '2026-12-22T13:00'), // sürüyor
       duty('YKN', '2026-12-25T11:00', '2026-12-25T13:00'), // planlı
     ];
-    const p = puantajFor({ duties, puantajAdjust: {} }, P, NOW);
+    const p = puantajFor(src(duties), P, NOW);
     expect(p).toMatchObject({ count: 2, auto: 2, projected: 4, byKind: { DEVRIYE: 1, YKN: 2 } });
-    expect(puantajFor({ duties, puantajAdjust: {} }, previousPeriod(P), NOW).count).toBe(1);
+    expect(puantajFor(src(duties), previousPeriod(P), NOW).count).toBe(1);
   });
 
   test('dönem sınırını geçen gece görevi başladığı döneme yazılır', () => {
     const duties = [duty('YKN', '2026-12-14T22:00', '2026-12-15T02:00')];
-    expect(puantajFor({ duties, puantajAdjust: {} }, P, NOW).count).toBe(0);
-    expect(puantajFor({ duties, puantajAdjust: {} }, previousPeriod(P), NOW).count).toBe(1);
+    expect(puantajFor(src(duties), P, NOW).count).toBe(0);
+    expect(puantajFor(src(duties), previousPeriod(P), NOW).count).toBe(1);
   });
 
   test('en fazla 20; elle düzeltme sınırda da görünen sayıyı bir değiştirir', () => {
@@ -46,13 +53,52 @@ describe('puantaj', () => {
       return i < 17 ? duty('YKN', `${d}T10:00`, `${d}T12:00`) : null;
     }).filter((d): d is Duty => d !== null);
     for (let i = 1; i <= 6; i++) duties.push(duty('DEVRIYE', `2026-11-0${i}T10:00`, `2026-11-0${i}T12:00`));
-    const p = puantajFor({ duties, puantajAdjust: {} }, p2, NOW);
+    const p = puantajFor(src(duties), p2, NOW);
     expect(p).toMatchObject({ auto: 23, count: 20 });
     expect(nextAdjust(p, 1)).toBeNull();
     const adj = nextAdjust(p, -1)!;
-    expect(puantajFor({ duties, puantajAdjust: { [p2.start]: adj } }, p2, NOW).count).toBe(19);
-    const empty = puantajFor({ duties: [], puantajAdjust: {} }, P, NOW);
+    expect(puantajFor(src(duties, { [p2.start]: adj }), p2, NOW).count).toBe(19);
+    const empty = puantajFor(src([]), P, NOW);
     expect(nextAdjust(empty, -1)).toBeNull();
     expect(nextAdjust(empty, 1)).toBe(1);
+  });
+
+  describe('tek nöbetin görevleri', () => {
+    // 15 Aralık salı nöbet, 16 istirahat, 17 mesai, 18 nöbet, 19 istirahat (cumartesi)…
+    const withPattern = (duties: Duty[]) => {
+      const d = createDefaultData();
+      d.pattern = { enabled: true, startDate: '2026-12-15', sequence: ['NOBET', 'ISTIRAHAT', 'MESAI'] };
+      return { ...d, duties };
+    };
+    test('gece ve ertesi sabah devriyesi tek puantaj', () => {
+      const duties = [
+        duty('DEVRIYE', '2026-12-15T22:00', '2026-12-16T00:00'),
+        duty('YKN', '2026-12-16T01:00', '2026-12-16T03:00'),
+        duty('DEVRIYE', '2026-12-16T06:00', '2026-12-16T08:00'),
+      ];
+      expect(puantajFor(withPattern(duties), P, NOW)).toMatchObject({ count: 1, byKind: { DEVRIYE: 1, YKN: 1 } });
+    });
+    test('yalnızca ertesi sabahki görev nöbet gününe yazılır; dönem sınırında da', () => {
+      const d = withPattern([duty('DEVRIYE', '2026-12-16T06:00', '2026-12-16T08:00')]);
+      expect(serviceDay(d, '2026-12-16T06:00')).toBe('2026-12-15');
+      d.pattern!.startDate = '2026-12-14'; // nöbet 14 Aralık, sabah devriyesi 15 Aralık: önceki dönem
+      d.duties = [duty('DEVRIYE', '2026-12-15T06:00', '2026-12-15T08:00')];
+      expect(puantajFor(d, P, NOW).count).toBe(0);
+      expect(puantajFor(d, previousPeriod(P), NOW).count).toBe(1);
+    });
+    test('nöbet bittikten sonraki görev ayrı gündür', () => {
+      const duties = [
+        duty('DEVRIYE', '2026-12-15T22:00', '2026-12-16T00:00'),
+        duty('DEVRIYE', '2026-12-16T08:00', '2026-12-16T10:00'),
+        duty('YKN', '2026-12-17T10:00', '2026-12-17T12:00'), // mesai günü
+      ];
+      expect(puantajFor(withPattern(duties), P, NOW).count).toBe(3);
+    });
+    test('09:00da biten hafta sonu nöbetinin son saati nöbete dahil', () => {
+      const d = withPattern([]);
+      d.pattern!.startDate = '2026-12-19'; // cumartesi nöbet 09:00–09:00
+      expect(serviceDay(d, '2026-12-20T08:30')).toBe('2026-12-19');
+      expect(serviceDay(d, '2026-12-20T09:00')).toBe('2026-12-20');
+    });
   });
 });
