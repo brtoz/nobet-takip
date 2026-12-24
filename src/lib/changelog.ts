@@ -10,6 +10,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.15',
+    date: 'Aralık 2026',
+    notes: [
+      'Puantaj: tek bir nöbetin içindeki görevler (gece ve ertesi sabah devriyesi) bir sayılır ve nöbetin başladığı güne yazılır',
+      'Sayaçlar’daki görevler türüne bakılmadan en yakından en uzağa sıralanır; en yakın görev en üstte',
+    ],
+  },
+  {
     version: '1.0.14',
     date: 'Aralık 2026',
     notes: [
