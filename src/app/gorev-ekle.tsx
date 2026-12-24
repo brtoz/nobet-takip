@@ -75,7 +75,7 @@ export default function AddDutyScreen() {
       fresh.length > 0 ? `${fresh.length} görev eklendi` : 'Yeni görev yok',
       skipped > 0
         ? `${skipped} görev zaten kayıtlıydı.`
-        : 'Görevler Sayaçlar sekmesinde kategorilerine göre listelenir.',
+        : 'Görevler Sayaçlar sekmesinde en yakından en uzağa listelenir.',
       fresh.length > 0 ? 'success' : 'info',
     );
     router.back();
