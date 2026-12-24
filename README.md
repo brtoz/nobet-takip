@@ -70,6 +70,7 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - Bitiş saati başlangıç saatine **eşit veya küçükse** görev ertesi gün biter (ör. `08:00–08:00` = 24 saat, `20:00–08:00` = 12 saat).
 - Bir önceki günden taşan görev (ör. dün 08:00'de başlayan nöbet) bugün sabah hâlâ “aktif” görünür.
 - Bir günün görevi şu sırayla çözülür: **elle girilen görev → silinmiş işaretli gün → tekrarlayan düzen**.
+- Puantaj nöbetin **başladığı güne** yazılır: 14'ünde başlayan nöbetin 15'i sabahındaki devriyesi önceki döneme girer. Nöbet günleri takvimden okunur.
 
 ---
 
