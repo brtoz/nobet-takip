@@ -16,7 +16,12 @@ type Icon = keyof typeof Ionicons.glyphMap;
 const FEATURES: { icon: Icon; color: string; title: string; text: string }[] = [
   { icon: 'calendar', color: '#3B82F6', title: 'Takvim', text: '24/48, 24/72, 12/36, 5+2 ve özel sistemler' },
   { icon: 'timer', color: '#EF4444', title: 'Sayaçlar', text: 'Vardiya ve görevlere anlık geri sayım' },
-  { icon: 'clipboard', color: '#0EA5E9', title: 'Görev mesajı', text: 'Yapıştır; nizamiye, devriye, YKN ayrılsın' },
+  {
+    icon: 'clipboard',
+    color: '#0EA5E9',
+    title: 'Görev mesajı',
+    text: 'Yapıştır; nizamiye, devriye, YKN, okul ayrılsın',
+  },
   { icon: 'notifications', color: '#F59E0B', title: 'Hatırlatma', text: 'Zamanında bildirim ve canlı görev çipi' },
   { icon: 'apps', color: '#22C55E', title: 'Widget', text: 'Ana ekranda bugün ve yarın' },
   { icon: 'partly-sunny', color: '#A855F7', title: 'Hava', text: 'Ayazda buzlanma ve kar uyarısı' },
@@ -41,7 +46,7 @@ const PRIVACY: [Icon, string][] = [
 
 export default function AboutScreen() {
   const c = useTheme();
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.15';
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.16';
   const [latest, ...older] = CHANGELOG;
 
   return (

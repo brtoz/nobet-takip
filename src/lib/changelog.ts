@@ -10,6 +10,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.0.16',
+    date: 'Aralık 2026',
+    notes: ['Yapıştırılan görevlerden 07:30–15:30 saatlerinde olanlar “Okul Nöbeti” olarak eklenir'],
+  },
+  {
     version: '1.0.15',
     date: 'Aralık 2026',
     notes: [

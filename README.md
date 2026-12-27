@@ -52,9 +52,9 @@ React Native · Expo SDK 58 · TypeScript · Expo Router · Reanimated · AsyncS
 - **Sade görev türleri:** Görev eklerken, hızlı atamada, sayaçlarda ve vardiya saatlerinde yalnızca Nöbet, Mesai ve İstirahat görünür. Gündüz ve Gece yalnızca 12 saatlik bir sistem (ör. 12/36, 2 Gündüz 2 Gece) kullananlara gösterilir.
 - **Canlı durum kartı:** Şu anki görev, bitişe ve sıradaki göreve saniyelik geri sayım; isteğe bağlı konuma göre hava durumu. Konum kapalıysa pencere açılmaz, kartta küçük bir not görünür.
 - **Renkli aylık takvim:** Nöbet kırmızı, istirahat yeşil, mesai mavi; günlere dokunarak görev ekleme/düzenleme, aylık istatistikler.
-- **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi ve YKN olarak ayrılıp Sayaçlar'a eklenir; en yakın görev en üstte durur. Yalnızca tür ve saat saklanır.
+- **Görev mesajı yapıştırma:** Gelen nöbet/görev mesajını yapıştırın; nizamiye nöbeti, önleyici kolluk devriyesi, YKN ve okul nöbeti olarak ayrılıp Sayaçlar'a eklenir (07:30–15:30 görevleri okul nöbeti sayılır); en yakın görev en üstte durur. Yalnızca tür ve saat saklanır.
 - **Puantaj:** Biten devriye ve YKN görevleri tazminat için gün gün sayılır: bir gün en fazla 1 (tek bir nöbetin gece ve ertesi sabahki görevleri birlikte 1 sayılır), dönem başına (ayın 15'inden sonraki ayın 14'üne) en fazla 20. − / + ile düzeltilebilir, önceki üç dönem görünür. Kişisel takip içindir; resmî puantaj esastır.
-- **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
+- **Ana ekran widget'ı:** Bugünkü görev, yarın, sıradaki görev (nizamiye, devriye, YKN, okul) ve önümüzdeki 7 gün; hava durumu açıksa sıcaklık ve ilçe.
 - **Hatırlatmalar:** Alarm saati hassasiyetinde, görev öncesi bildirimler; başlangıca geri sayım, süresi ayarlanabilen “ertele” (5–30 dk) ve “Kapat” düğmeleri; bildirime dokununca o günün detayı açılır. Standart, Alarm (susturana kadar çalar) ve Sessiz tarzları; nöbet için ayrı seçim; ses ve titreşim, ayarlardaki kısayolla Android bildirim ayarlarından tür tür değiştirilebilir. Görev sürerken bildirim alanında bitiş saatini ve ilerlemeyi gösteren canlı bildirim durur (istenirse saniyelik geri sayımla); Android 16+ cihazlarda ayrıca üst çubukta görünür.
 - **Kesintisiz hatırlatma:** Uygulama uzun süre açılmasa da hatırlatmalar 120 gün ileriye kadar sürer. Telefon yeniden başlarsa alarmlar ve ertelenen hatırlatmalar geri kurulur; kapalıyken kaçanlar son 30 dakika içindeyse gösterilir.
 - **Buzlanma uyarısı:** Hava durumu açıksa bildirimde görev saatlerinin (geceye denk geliyorsa gecenin) en düşük sıcaklığı yer alır. Sıcaklık 0° veya altındaysa araç kullanımı için buzlanma, kar bekleniyorsa kar ve buzlanma uyarısı eklenir.
@@ -147,7 +147,7 @@ Bu bölüm, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) çerçeves
 | --- | --- | --- |
 | Takma ad (isteğe bağlı) | Karşılama mesajı | Sicil girmeyin. |
 | Vardiya düzeni, görev tarih ve saatleri | Takvim, sayaçlar, hatırlatmalar | Yalnızca görev türü ve saat. |
-| Görev mesajından çıkarılan görevler | Sayaçlar, puantaj | 13 ay saklanır. Yalnızca tür (nizamiye, devriye, YKN, görev) ve tarih/saat saklanır. İsim, birlik, telsiz kodu, plaka ve güzergâh **kaydedilmez**; yapıştırılan metin ekrandan çıkınca silinir. |
+| Görev mesajından çıkarılan görevler | Sayaçlar, puantaj | 13 ay saklanır. Yalnızca tür (nizamiye, devriye, YKN, okul, görev) ve tarih/saat saklanır. İsim, birlik, telsiz kodu, plaka ve güzergâh **kaydedilmez**; yapıştırılan metin ekrandan çıkınca silinir. |
 | Özel hatırlatmalar | Bildirim | Yazdığınız başlık. |
 | Son hava durumu ve ~1 km'ye yuvarlanmış konum (hava açıksa) | Widget ve bildirimlerdeki hava bilgisi | Hava durumu kapatılınca silinir. |
 
