@@ -89,13 +89,15 @@ export function countRouteStops(text: string): number | null {
 }
 
 /**
- * Görev türünü tahmin eder (kullanıcı eklemeden önce değiştirebilir):
+ * Görev türünü metinden tahmin eder (kullanıcı eklemeden önce değiştirebilir):
+ * - "OKUL NÖBETİ" / "OKUL GÖREVİ" geçiyorsa okul nöbeti
  * - "NİZAMİYE" / "NÖBETÇİ" geçiyorsa nizamiye nöbeti
  * - Mesajda açıkça "YKN" / "YOL KONTROL" ya da "DEVRİYE" yazıyorsa o tür
  * - Güzergahlı görevlerde durak sayısı azsa YKN, çoksa önleyici kolluk devriyesi
  */
 export function classifyDuty(text: string): DutyKind {
   const t = up(text);
+  if (/OKUL (NÖBET|GÖREV)/.test(t)) return 'OKUL';
   if (/NİZAMİYE|NIZAMIYE|NÖBETÇİ/.test(t)) return 'NIZAMIYE';
   if (/\bYKN\b|YOL KONTROL/.test(t)) return 'YKN';
   if (/DEVRİYE|ÖNLEYİCİ/.test(t)) return 'DEVRIYE';
@@ -103,6 +105,16 @@ export function classifyDuty(text: string): DutyKind {
   if (stops !== null && stops > 0) return stops <= YKN_MAX_STOPS ? 'YKN' : 'DEVRIYE';
   if (/GÜZERGAH/.test(t)) return 'DEVRIYE';
   return 'DIGER';
+}
+
+/** Okul nöbetinin saatleri (aynı gün). */
+const SCHOOL_START = '07:30';
+const SCHOOL_END = '15:30';
+
+/** 07:30–15:30 görevleri, mesajda ne yazarsa yazsın okul nöbetidir. */
+export function isSchoolShift({ start, end }: { start: Date; end: Date }): boolean {
+  const [s, e] = [toLocalIso(start), toLocalIso(end)];
+  return s.slice(0, 10) === e.slice(0, 10) && s.slice(11) === SCHOOL_START && e.slice(11) === SCHOOL_END;
 }
 
 /** Yapıştırılan metni görev mesajlarına böler (görev numarası veya "Nöbet tarihi" ile başlayan satırlar). */
@@ -131,7 +143,7 @@ export function parseDutyText(text: string): ParsedDuty[] {
   for (const block of splitMessages(text)) {
     const r = findRange(block);
     if (!r) continue;
-    out.push({ kind: classifyDuty(block), ...r });
+    out.push({ kind: isSchoolShift(r) ? 'OKUL' : classifyDuty(block), ...r });
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
 }

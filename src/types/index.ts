@@ -55,9 +55,9 @@ export interface CustomReminder {
 }
 
 /** Mesajdan eklenen görev kategorileri */
-export type DutyKind = 'NIZAMIYE' | 'DEVRIYE' | 'YKN' | 'DIGER';
+export type DutyKind = 'NIZAMIYE' | 'DEVRIYE' | 'YKN' | 'OKUL' | 'DIGER';
 
-export const DUTY_KINDS: readonly DutyKind[] = ['NIZAMIYE', 'DEVRIYE', 'YKN', 'DIGER'] as const;
+export const DUTY_KINDS: readonly DutyKind[] = ['NIZAMIYE', 'DEVRIYE', 'YKN', 'OKUL', 'DIGER'] as const;
 
 /**
  * Görev mesajından çıkarılan görev. Gizlilik için yalnızca tür ve zaman saklanır;

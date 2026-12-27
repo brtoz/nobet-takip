@@ -184,7 +184,16 @@ export function planNotifications(
         at: new Date(start.getTime() - n.dutyMinutes * 60000),
         kind: 'gorev',
         color: c.main,
-        badge: d.kind === 'NIZAMIYE' ? 'NZ' : d.kind === 'DEVRIYE' ? 'DV' : d.kind === 'YKN' ? 'YKN' : 'G',
+        badge:
+          d.kind === 'NIZAMIYE'
+            ? 'NZ'
+            : d.kind === 'DEVRIYE'
+              ? 'DV'
+              : d.kind === 'YKN'
+                ? 'YKN'
+                : d.kind === 'OKUL'
+                  ? 'OK'
+                  : 'G',
         style: d.kind === 'NIZAMIYE' ? n.nobetStyle : n.style,
       });
     }

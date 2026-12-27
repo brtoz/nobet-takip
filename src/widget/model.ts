@@ -36,7 +36,13 @@ export interface WidgetModel {
   weather: string | null;
 }
 
-const DUTY_SHORT: Record<DutyKind, string> = { NIZAMIYE: 'Nizamiye', DEVRIYE: 'Devriye', YKN: 'YKN', DIGER: 'Görev' };
+const DUTY_SHORT: Record<DutyKind, string> = {
+  NIZAMIYE: 'Nizamiye',
+  DEVRIYE: 'Devriye',
+  YKN: 'YKN',
+  OKUL: 'Okul nöbeti',
+  DIGER: 'Görev',
+};
 
 /** Ana ekran widget'ında gösterilecek veriyi hesaplar (saf fonksiyon, test edilebilir). */
 export function buildWidgetModel(data: AppData, now: Date, weather: WeatherNow | null = null): WidgetModel {

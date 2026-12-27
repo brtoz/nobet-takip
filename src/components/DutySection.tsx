@@ -68,7 +68,7 @@ export function DutySection({ now }: { now: Date }) {
         <View style={{ flex: 1 }}>
           <Text style={[font.heading, { color: c.text }]}>Görevlerim</Text>
           <Text style={[font.small, { color: c.textMuted }]} numberOfLines={2}>
-            Nizamiye, devriye ve YKN görevleri
+            Nizamiye, devriye, YKN ve okul nöbeti
           </Text>
         </View>
         <PressableScale

@@ -204,8 +204,8 @@ export function shiftPaletteFor(theme: ThemeColors): Record<ShiftType, ShiftPale
 export interface DutyPalette {
   label: string;
   short: string;
-  /** MaterialCommunityIcons adı: bariyer, devriye aracı, duba */
-  icon: 'boom-gate' | 'car-emergency' | 'traffic-cone' | 'dots-horizontal-circle';
+  /** MaterialCommunityIcons adı: bariyer, devriye aracı, duba, okul */
+  icon: 'boom-gate' | 'car-emergency' | 'traffic-cone' | 'school' | 'dots-horizontal-circle';
   main: string;
   gradient: [string, string];
 }
@@ -232,6 +232,13 @@ export const dutyColors: Record<DutyKind, DutyPalette> = {
     icon: 'traffic-cone',
     main: '#F97316',
     gradient: ['#F97316', '#9A3412'],
+  },
+  OKUL: {
+    label: 'Okul Nöbeti',
+    short: 'OKUL',
+    icon: 'school',
+    main: '#8B5CF6',
+    gradient: ['#8B5CF6', '#4C1D95'],
   },
   DIGER: {
     label: 'Diğer Görev',

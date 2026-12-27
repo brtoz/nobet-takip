@@ -80,3 +80,26 @@ describe('hatalı bitiş tarihi', () => {
     expect(at('2026-12-25 10:00 / 2026-12-22 12:00')).toEqual(['2026-12-25T10:00', '2026-12-25T12:00']);
   });
 });
+
+describe('okul nöbeti', () => {
+  const route = (range: string) =>
+    `1111111-ÖRNEK birliğinde, KOD 0000 telsiz kodu ile Gidiş:MERKEZ/ÖRNEK, KÖY/ÖRNEK , Dönüş:KÖY/ÖRNEK, MERKEZ/ÖRNEK güzergahına 00XX000 ile ${range} tarihinde görevli personeller A, B`;
+  const kinds = (t: string) => parseDutyText(t).map((d) => d.kind);
+  test('07:30–15:30 görevi metinden bağımsız okul nöbetidir', () => {
+    expect(kinds(route('28-12-2026 07:30 - 15:30'))).toEqual(['OKUL']);
+    expect(kinds(route('28-12-2026 7:30 - 15:30'))).toEqual(['OKUL']);
+    expect(kinds('AD SOYAD , Nöbet tarihi: 2026-12-28 07:30 / 2026-12-28 15:30 - NİZAMİYE NÖBETÇİSİ')).toEqual([
+      'OKUL',
+    ]);
+  });
+  test('aralığın içindeki ya da benzer saatteki görevler türünü korur', () => {
+    expect(kinds(route('28-12-2026 13:00 - 15:00'))).toEqual(['YKN']);
+    expect(kinds(route('28-12-2026 07:30 - 09:30'))).toEqual(['YKN']);
+    expect(kinds('AD SOYAD , Nöbet tarihi: 2026-12-28 07:30 / 2026-12-29 15:30 - NİZAMİYE NÖBETÇİSİ')).toEqual([
+      'NIZAMIYE',
+    ]);
+  });
+  test('mesajda okul nöbeti yazıyorsa saat farklı olsa da okul', () => {
+    expect(kinds('AD SOYAD , Nöbet tarihi: 2026-12-28 08:00 / 2026-12-28 16:00 - OKUL NÖBETİ')).toEqual(['OKUL']);
+  });
+});

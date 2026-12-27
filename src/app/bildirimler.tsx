@@ -240,7 +240,7 @@ export default function NotificationsScreen() {
           icon="clipboard"
           iconColor={dutyColors.DEVRIYE.main}
           title="Görev öncesi hatırlat"
-          subtitle="Nizamiye, devriye ve YKN görevleri"
+          subtitle="Nizamiye, devriye, YKN ve okul nöbeti"
           disabled={!n.enabled}
           value={n.dutyBefore}
           onValueChange={(v) => set({ dutyBefore: v })}
