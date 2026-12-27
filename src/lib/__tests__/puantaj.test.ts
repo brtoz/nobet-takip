@@ -31,7 +31,6 @@ describe('puantaj', () => {
       duty('YKN', '2026-12-18T22:00', '2026-12-19T02:00'), // başladığı güne yazılır
       duty('NIZAMIYE', '2026-12-17T10:00', '2026-12-17T12:00'),
       duty('DIGER', '2026-12-20T10:00', '2026-12-20T12:00'),
-      duty('OKUL', '2026-12-21T07:30', '2026-12-21T15:30'),
       duty('DEVRIYE', '2026-12-14T10:00', '2026-12-14T12:00'), // önceki dönem
       duty('DEVRIYE', '2026-12-22T11:00', '2026-12-22T13:00'), // sürüyor
       duty('YKN', '2026-12-25T11:00', '2026-12-25T13:00'), // planlı
@@ -39,6 +38,15 @@ describe('puantaj', () => {
     const p = puantajFor(src(duties), P, NOW);
     expect(p).toMatchObject({ count: 2, auto: 2, projected: 4, byKind: { DEVRIYE: 1, YKN: 2 } });
     expect(puantajFor(src(duties), previousPeriod(P), NOW).count).toBe(1);
+  });
+
+  test('okul nöbeti sayılır, aynı günkü devriyeyle birlikte bir kez', () => {
+    const duties = [
+      duty('OKUL', '2026-12-21T07:30', '2026-12-21T15:30'),
+      duty('DEVRIYE', '2026-12-21T17:00', '2026-12-21T19:00'),
+      duty('OKUL', '2026-12-18T07:30', '2026-12-18T15:30'),
+    ];
+    expect(puantajFor(src(duties), P, NOW)).toMatchObject({ count: 2, byKind: { OKUL: 2, DEVRIYE: 1 } });
   });
 
   test('dönem sınırını geçen gece görevi başladığı döneme yazılır', () => {

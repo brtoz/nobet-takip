@@ -17,11 +17,13 @@ import {
 import { useShiftColors, useTheme } from '@/hooks/useTheme';
 import { useAppStore } from '@/store/AppStore';
 import { dutyColors } from '@/theme/colors';
+import type { DutyKind } from '@/types';
 import { font, spacing, fs } from '@/theme';
 
+const SHORT: Partial<Record<DutyKind, string>> = { DEVRIYE: 'Devriye', YKN: 'YKN', OKUL: 'Okul' };
 const range = (p: PuantajPeriod) => `${formatShortDate(p.start)} – ${formatShortDate(p.end)}`;
 
-/** Sayaçlar sekmesi: tazminat için dönemlik puantaj (devriye ve YKN günleri, en fazla 20) */
+/** Sayaçlar sekmesi: tazminat için dönemlik puantaj (devriye, YKN ve okul nöbeti günleri, en fazla 20) */
 export const PuantajCard = React.memo(function PuantajCard({ minute }: { minute: number }) {
   const c = useTheme();
   const accent = useShiftColors().ISTIRAHAT;
@@ -46,7 +48,7 @@ export const PuantajCard = React.memo(function PuantajCard({ minute }: { minute:
   };
   const adjust = cur.count - Math.min(cur.auto, PUANTAJ_MAX);
   const detail = [
-    ...PUANTAJ_KINDS.map((k) => `${k === 'YKN' ? 'YKN' : 'Devriye'} ${cur.byKind[k] ?? 0} gün`),
+    ...PUANTAJ_KINDS.map((k) => `${SHORT[k]} ${cur.byKind[k] ?? 0} gün`),
     ...(adjust !== 0 ? [`Elle ${adjust > 0 ? '+' : '−'}${Math.abs(adjust)}`] : []),
   ].join(' · ');
 
@@ -90,8 +92,8 @@ export const PuantajCard = React.memo(function PuantajCard({ minute }: { minute:
           <Text style={[font.small, { color: c.textMuted }]}>Planlı görevlerle {cur.projected} olacak</Text>
         )}
         <Text style={[font.small, { color: c.textFaint }]}>
-          Devriye ya da YKN bitince sayılır; bir günde ya da tek bir nöbette (gece ve ertesi sabah dahil) en fazla 1.
-          Eksik ya da fazlaysa − / + ile düzeltin.
+          Devriye, YKN ya da okul nöbeti bitince sayılır; bir günde ya da tek bir nöbette (gece ve ertesi sabah dahil)
+          en fazla 1. Eksik ya da fazlaysa − / + ile düzeltin.
         </Text>
       </View>
 

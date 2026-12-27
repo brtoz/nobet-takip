@@ -8,7 +8,7 @@ export const PUANTAJ_MAX = 20;
 /** Dönem her ayın bu gününde başlar, sonraki ayın bir önceki gününde biter (15 → 14). */
 export const PUANTAJ_START_DAY = 15;
 /** Puantaja yazılan görev türleri. */
-export const PUANTAJ_KINDS: readonly DutyKind[] = ['DEVRIYE', 'YKN'] as const;
+export const PUANTAJ_KINDS: readonly DutyKind[] = ['DEVRIYE', 'YKN', 'OKUL'] as const;
 
 export interface PuantajPeriod {
   /** Dönemin ilk günü; elle düzeltmeler de bu anahtarla saklanır */
@@ -58,7 +58,7 @@ export function serviceDay(data: Source, startIso: string): DateKey {
 }
 
 /**
- * Dönemin puantajı. Biten devriye ve YKN görevlerinden bir gün için en fazla bir puantaj yazılır;
+ * Dönemin puantajı. Biten devriye, YKN ve okul nöbetlerinden bir gün için en fazla bir puantaj yazılır;
  * tek bir nöbetin içindeki bütün görevler (gece ve ertesi sabah) aynı gündür.
  */
 export function puantajFor(data: Source, period: PuantajPeriod, now: Date): Puantaj {
